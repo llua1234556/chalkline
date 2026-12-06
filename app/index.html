@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24272c">
+<meta name="description" content="Training log for boulderers: daily check-ins, ramp rate, trip planning and limiter work.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chalkline">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Chalkline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday training tool for gym boulderers: direct, calm, honest about evidence
+   IDEA the gym wall itself: load ramp shown as wall steepness, chalk-marked logbook below
+   PICTURE a wall panel that tilts from slab to roof with the ramp rate, holds bolted on
+   COLOUR white ground, graphite wall field, plywood support, hold-pink accent, teal for "in range"
+   TYPE Archivo 800 for gym-sign headings + Inter for text
+   LAYOUT tabs on top; Today = graphite band (call left, wall right), forms below; stacks under 700px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141618);--ink:light-dark(#17191c,#ecebe6);--mute:light-dark(#5d636b,#a4a9b0);--line:light-dark(#e2e0da,#2d3136);--panel:light-dark(#f6f4ef,#1c1f22);--wall:light-dark(#24272c,#0c0d0f);--wallink:#f3f1ec;--ply:#e5cc98;--plyd:#c9ab70;--acc:#e0335a;--ok:#1f9e8a;--warn:#d98e12;--low:#6f8aa6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p{margin:0 0 10px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--wall);color:var(--wallink);padding-top:env(safe-area-inset-top,0px)}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+main{padding-bottom:env(safe-area-inset-bottom,0px)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-top:14px;padding-bottom:4px}
+.brand{font:800 24px/1 Archivo,sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.brand svg{width:30px;height:30px}
+.save{margin-left:auto;font-size:13px;color:#b9bec5}
+nav{display:flex;gap:4px;overflow-x:auto;padding-top:8px}
+nav a{flex:none;color:#cfd3d8;text-decoration:none;font-weight:600;padding:12px 14px;border-radius:10px 10px 0 0;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.banner{background:var(--ply);color:#2a2418;font-size:14px;padding:8px 0}
+.banner .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+section[hidden]{display:none}
+.band{padding-block:clamp(22px,3.5vw,44px)}
+.hero{background:var(--wall);color:var(--wallink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.call{font:800 clamp(34px,5vw,52px)/1.03 Archivo,sans-serif;letter-spacing:-.02em;margin:6px 0 12px}
+.why{margin:0;padding-left:18px;color:#d9dce0}
+.why li{margin-bottom:4px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:#ffffff1f;color:#fff}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.zone{font-weight:700}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:9px;padding:10px 11px;width:100%;min-height:44px}
+textarea{min-height:80px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0 14px}
+.scale{display:flex;flex-wrap:wrap;gap:6px}
+.scale button,.chips button{min-height:44px;min-width:44px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--bg);color:var(--ink);border-radius:9px;font:600 15px Inter,sans-serif;padding:0 12px;cursor:pointer}
+.scale button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.out button{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.btn{min-height:44px;border:0;border-radius:10px;padding:0 18px;font:700 16px Inter,sans-serif;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+.btn.small{min-height:36px;font-size:14px;padding:0 12px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.when{font:700 15px Archivo,sans-serif;white-space:nowrap;min-width:4.6em}
+.meta{font-size:14px;color:var(--mute)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin:18px 0}
+.kpi{border-top:3px solid var(--ink);padding-top:8px}
+.kpi b{display:block;font:800 clamp(26px,3vw,34px)/1.1 Archivo,sans-serif}
+.kpi span{font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:18px;border-radius:4px;background:var(--plyd)}
+.bar i.cur{background:var(--acc)}
+.tl{display:flex;border-radius:12px;overflow:hidden;min-height:96px;margin:14px 0 6px}
+.tl div{padding:10px;color:#fff;font-size:14px;position:relative}
+.tl b{display:block;font:700 15px Archivo,sans-serif}
+.tl .now{outline:3px solid var(--ink);outline-offset:-3px}
+.week{display:grid;gap:8px}
+.sess{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.t-hard{background:#e0335a22;color:light-dark(#b0183d,#ff8aa5)}
+.t-skill{background:#1f9e8a22;color:light-dark(#11695c,#6fe0cc)}
+.t-recovery{background:#6f8aa622;color:light-dark(#3e5672,#a9c0da)}
+.rate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.note{font-size:13px;color:var(--mute)}
+.drills{margin:0;padding-left:18px}
+.steps{padding-left:20px}.steps>li{margin-bottom:12px}
+.cat{margin:10px 0 4px}.cat .drills{margin-top:6px}
+.lib{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--acc) 60%,transparent);text-underline-offset:3px;cursor:pointer;text-align:left}
+.stn{font-size:13px;font-weight:600;margin-top:auto}
+.st-done{color:var(--ok)}.st-missed{color:var(--mute)}.st-swapped,.st-moved{color:var(--warn)}.st-extra{color:var(--ok)}
+.day.istoday{outline:2px solid var(--ink);outline-offset:1px}
+.day.missed{opacity:.6}
+.libc{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--bg)}
+.libc[open]{background:var(--panel)}
+.libc ol{padding-left:20px}
+.defs{font-size:14px;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px}
+.defs p{margin:0 0 6px}.defs b{color:var(--ink)}
+.rule{border:2px solid var(--ink);border-radius:12px;padding:12px 16px;margin:14px 0;max-width:80ch;font-size:17px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:8px;min-height:120px;background:var(--bg);font-size:14px;display:flex;flex-direction:column;gap:4px}
+.day .dn{display:flex;justify-content:space-between;gap:4px;font:700 13px Archivo,sans-serif;color:var(--mute)}
+.day .meta{font-size:13px}
+.day.rest{background:var(--panel);color:var(--mute)}
+.day.out{opacity:.4}
+.day.trip{background:var(--ok);color:#fff;border-color:var(--ok)}.day.trip .dn{color:#fff}
+.ty-hard{border-left-color:var(--acc)}.ty-skill{border-left-color:var(--ok)}.ty-recovery{border-left-color:var(--low)}
+.day.main{box-shadow:inset 0 0 0 2px var(--acc)}
+.days.mini .day{min-height:72px;font-size:13px;padding:6px}
+.wk{padding:12px 0;border-bottom:1px solid var(--line)}
+.wk h3{font-size:16px;margin-bottom:8px}
+.wk.now{background:color-mix(in srgb,var(--acc) 6%,var(--bg));padding-inline:10px;border-radius:10px}
+@media(max-width:760px){.days{grid-template-columns:minmax(0,1fr)}.day{min-height:0}.days.mini .day{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center}.days.mini .day.rest{display:none}.days.mini .day.rest.has{display:flex}.days.mini .dn{width:7em}}
+[aria-pressed=true] .hint{color:inherit;opacity:.8}
+.grid2>.card{align-self:start}
+.drills li{margin-bottom:6px}
+.vid{font-size:14px;font-weight:600;color:var(--acc);white-space:nowrap}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.warnbox{border-left:4px solid var(--acc);padding:10px 14px;background:color-mix(in srgb,var(--acc) 9%,var(--bg));border-radius:0 10px 10px 0;margin:12px 0}
+.okbox{border-left:4px solid var(--ok);padding:10px 14px;background:color-mix(in srgb,var(--ok) 9%,var(--bg));border-radius:0 10px 10px 0;margin:12px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:760px){.hero .wrap,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:240px}.save{margin-left:0;width:100%}}
+@media(max-width:600px){.bar{grid-template-columns:4.6em minmax(0,1fr) 4em}.tl{flex-direction:column}.tl div{flex:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 28 L14 4 L26 4 L22 28 Z" fill="#e5cc98"/><circle cx="17" cy="11" r="2.6" fill="#e0335a"/><circle cx="20" cy="19" r="2.2" fill="#1f9e8a"/><circle cx="13" cy="22" r="2.2" fill="#24272c"/></svg>Chalkline</div>
+    <div class="save" id="saveState">Loading your log…</div>
+  </div>
+  <nav class="wrap" aria-label="Sections">
+    <a href="#today">Today</a><a href="#log">Log a session</a><a href="#load">Ramp rate</a><a href="#plan">Trip plan</a><a href="#limiters">Limiters</a><a href="#technique">Technique</a><a href="#warmup">Warm-up</a><a href="#sessions">Session guide</a><a href="#about">How it works</a>
+  </nav>
+</header>
+<div class="banner" id="sampleBanner" hidden><div class="wrap"><span><b>Sample data.</b> Five weeks of made-up sessions so you can see every screen working.</span><button class="btn small ghost" id="clearSample" type="button">Clear it and start my own log</button></div></div>
+
+<main>
+<!-- TODAY -->
+<section id="v-today">
+  <div class="hero band"><div class="wrap">
+    <div>
+      <span class="pill" id="todayDate"></span>
+      <div class="call" id="callTitle">Check in to get today's call</div>
+      <ul class="why" id="callWhy"></ul>
+    </div>
+    <div>
+      <div class="fig" id="wallFig"><svg id="wallSvg" role="img" aria-label="Wall angle showing ramp rate"></svg></div>
+      <div id="wallCap" style="font-size:14px;color:#d9dce0"></div>
+    </div>
+  </div></div>
+  <div class="band"><div class="wrap grid2">
+    <form class="card" id="checkForm">
+      <h3>Daily check-in</h3>
+      <p class="note">Before you climb. Takes about 20 seconds.</p>
+      <div id="checkScales"></div>
+      <div class="row">
+        <div><label for="cFinger">Finger pain <span class="hint">0 to 10</span></label><input id="cFinger" type="number" min="0" max="10" value="0" inputmode="numeric"></div>
+        <div><label for="cShoulder">Shoulder or elbow pain <span class="hint">0 to 10</span></label><input id="cShoulder" type="number" min="0" max="10" value="0" inputmode="numeric"></div>
+      </div>
+      <div class="actions"><button class="btn" type="submit">Save check-in</button><span class="note" id="checkSaved"></span></div>
+    </form>
+    <div class="card">
+      <h3>How did your last session land?</h3>
+      <p class="note">You only really know once you've slept on it. Rate it now, not straight after.</p>
+      <div id="lastSess" class="meta" style="margin-bottom:8px"></div>
+      <div class="chips out" id="outcomeBtns"></div>
+      <div id="outcomeNote" class="note" style="margin-top:10px"></div>
+      <h3 style="margin-top:22px">Today in your plan</h3>
+      <div id="todayPlan"></div>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <h3>Your session today</h3>
+      <div id="todaySession"></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- LOG -->
+<section id="v-log" hidden>
+  <div class="band"><div class="wrap grid2">
+    <form class="card" id="logForm">
+      <h2 id="logTitle">Log a session</h2>
+      <div class="row">
+        <div><label for="lDate">Date</label><input id="lDate" type="date" required></div>
+        <div><label for="lType">Session type</label><select id="lType"></select></div>
+      </div>
+      <div class="row">
+        <div><label for="lMin">Session minutes</label><input id="lMin" type="number" min="1" max="600" value="90" inputmode="numeric" required></div>
+        <div><label for="lRpe">Session effort <span class="hint">0 to 10</span></label><input id="lRpe" type="number" min="0" max="10" step="0.5" value="6" inputmode="decimal" required></div>
+      </div>
+      <div class="defs">
+        <p><b>Session minutes:</b> count from your first warm-up climb to your last climb, including the rest between attempts. Leave out breaks longer than about 10 minutes (food, chatting, coaching a friend), plus stretching and cool-down. A 2-hour gym visit with a 20-minute snack break is about 100 minutes.</p>
+        <p><b>Session effort:</b> how hard the whole session felt, rated about 30 minutes after you finish, not your hardest single move. 1 to 2 very easy, 3 to 4 easy mileage, 5 to 6 moderate, 7 to 8 hard, 9 very hard, 10 the hardest session you can do.</p>
+        <p style="margin:0"><b>Load</b> for this session: <b class="num" id="lLoad">540</b> (minutes × effort). Ramp rate is built from this number.</p>
+      </div>
+      <label>Hard on the fingers? <span class="hint">tag any that made up a real part of the session; they are tracked separately because minutes × effort can't see tendon stress</span></label>
+      <div class="chips" id="lFinger"></div>
+      <div class="row">
+        <div><label for="lTop">Hardest send <span class="hint">e.g. V5</span></label><input id="lTop" maxlength="12"></div>
+        <div><label for="lSends">Problems sent</label><input id="lSends" type="number" min="0" max="200" inputmode="numeric"></div>
+      </div>
+      <label for="lGoal">One goal for the session</label><input id="lGoal" maxlength="120" placeholder="Quiet feet on the 45° board">
+      <label for="lStop">Why did you stop?</label><select id="lStop"></select>
+      <label for="lNotes">Notes <span class="hint">what improved, what you learned</span></label><textarea id="lNotes" maxlength="600"></textarea>
+      <div class="actions"><button class="btn" type="submit" id="logSubmit">Save session</button><button class="btn ghost" type="button" id="logCancel" hidden>Cancel edit</button></div>
+    </form>
+    <div>
+      <h2>Recent sessions</h2>
+      <ul class="list" id="sessList"></ul>
+      <p class="note" id="sessEmpty" hidden>No sessions yet. Your first one starts the four-week baseline.</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- LOAD -->
+<section id="v-load" hidden>
+  <div class="band"><div class="wrap">
+    <h2 id="loadTitle">Ramp rate</h2>
+    <p id="loadSub" style="max-width:70ch"></p>
+    <div class="rule"><b>Your body outranks the number.</b> Pain, a poor check-in, or a run of sessions that left you drained will always turn today's call to back off, even when the ramp rate looks fine.</div>
+    <div class="kpis" id="loadKpis"></div>
+    <details class="card" id="baseBox" style="margin-bottom:12px"><summary>Get your ramp rate now: enter your usual week before you started logging</summary>
+      <p class="note">Chalkline fills the days before your first log with this estimate, so the ratio shows from your first session. Your real logs replace it day by day, and after 28 days it's gone. Be honest: overestimating hides a real spike.</p>
+      <form class="row" id="baseForm">
+        <div><label for="bSess">Sessions per week</label><input id="bSess" type="number" min="0" max="14" inputmode="numeric"></div>
+        <div><label for="bMin">Typical session minutes</label><input id="bMin" type="number" min="0" max="600" inputmode="numeric"></div>
+        <div><label for="bRpe">Typical effort, 0 to 10</label><input id="bRpe" type="number" min="0" max="10" step="0.5" inputmode="decimal"></div>
+        <div style="align-self:end"><button class="btn" type="submit" style="width:100%;margin-top:12px">Use this estimate</button></div>
+      </form>
+      <p class="note" id="baseNote"></p>
+      <p class="note">You can also log your past 3 to 4 weeks of sessions with their real dates on the Log tab. That is more accurate than an estimate.</p>
+    </details>
+    <div id="loadAdvice"></div>
+    <div class="grid2" style="margin-top:20px">
+      <div>
+        <h3>Ramp rate, last six weeks</h3>
+        <div class="fig" style="min-height:260px"><svg id="ratioSvg" role="img" aria-label="Daily ramp rate with target zone"></svg></div>
+        <p class="note">Shaded band is the 0.8 to 1.3 target. Days before your baseline was ready are left blank.</p>
+      </div>
+      <div>
+        <h3>Weekly load</h3>
+        <div class="bars" id="weekBars"></div>
+        <h3 style="margin-top:22px">Finger-heavy sessions per week</h3>
+        <div class="bars" id="fingerBars"></div>
+        <div id="fingerFlag"></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- PLAN -->
+<section id="v-plan" hidden>
+  <div class="band"><div class="wrap">
+    <h2 id="planTitle">Plan back from your trip</h2>
+    <form class="row" id="planForm" style="max-width:900px">
+      <div><label for="pName">Trip or goal</label><input id="pName" maxlength="60" placeholder="Spring bouldering trip"></div>
+      <div><label for="pDate">Date you want to perform</label><input id="pDate" type="date"></div>
+      <div><label for="pStart">Plan starts</label><input id="pStart" type="date"></div>
+      <div><label for="pBest">Best day for your main session <span class="hint">most time and energy</span></label><select id="pBest"></select></div>
+      <div><label for="pStyle">Style of the goal climbs</label><select id="pStyle"></select></div>
+    </form>
+    <label id="pWdL">Days you climb in a normal week</label><div class="chips" id="pWd" role="group" aria-labelledby="pWdL"></div>
+    <div class="tl" id="timeline"></div>
+    <p class="note" id="tlNote"></p>
+    <div class="grid2" style="margin-top:18px">
+      <div>
+        <h3 id="phaseName"></h3>
+        <p id="phaseGoal"></p>
+        <div class="chips"><button type="button" id="lowEnergy" aria-pressed="false">Low-energy week</button></div>
+        <p class="note" style="margin-top:8px">Low-energy week drops optional sessions and turns one hard day into a skill day.</p>
+      </div>
+      <div class="card">
+        <h3>What this phase is for</h3>
+        <div id="phaseWhy"></div>
+        <h3 style="margin-top:16px">Ask each week</h3>
+        <ul style="margin:0;padding-left:18px"><li>What is the one main focus right now?</li><li>Which sessions feed that focus directly?</li><li>What can I cut so the rest lands better?</li></ul>
+      </div>
+    </div>
+    <div id="weekGrid" style="margin-top:18px"></div>
+    <h2 style="margin-top:36px">Every week to the trip</h2>
+    <p class="note">Your normal week repeated for each week of the plan, with the sessions changing as the phases change. The main session always lands on your best day; hard days are kept apart where your days allow.</p>
+    <div id="allWeeks"></div>
+  </div></div>
+</section>
+
+<!-- LIMITERS -->
+<section id="v-limiters" hidden>
+  <div class="band"><div class="wrap grid2">
+    <div>
+      <h2 id="limTitle">Your main limiter</h2>
+      <label>Your level</label><div id="limLevel"></div>
+      <p class="note" style="margin-top:12px">Rate each quality against the grade you're trying to climb, 1 means it holds you back most. Be honest; the plan uses this.</p>
+      <div id="limRates"></div>
+    </div>
+    <div>
+      <div class="card" id="limFocus"></div>
+      <h3 style="margin-top:22px">Benchmark tests</h3>
+      <p class="note">Retest every 4 to 6 weeks, same edge, same grip, warmed up. Track your own trend, not someone else's numbers.</p>
+      <form class="row" id="testForm">
+        <div><label for="tDate">Date</label><input id="tDate" type="date"></div>
+        <div><label for="tBw">Body weight <span class="hint">kg</span></label><input id="tBw" type="number" min="25" max="200" step="0.1" inputmode="decimal"></div>
+        <div><label for="tHang">Max hang 20 mm, 10 s <span class="hint">added kg, minus for assist</span></label><input id="tHang" type="number" step="0.5" min="-60" max="150" inputmode="decimal"></div>
+        <div><label for="tPull">Max pull-ups</label><input id="tPull" type="number" min="0" max="100" inputmode="numeric"></div>
+        <div><label for="tRep">7 on : 3 off repeats to failure <span class="hint">reps</span></label><input id="tRep" type="number" min="0" max="200" inputmode="numeric"></div>
+        <div style="align-self:end"><button class="btn" type="submit" style="width:100%;margin-top:12px">Add test</button></div>
+      </form>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th class="n">Hang % BW</th><th class="n">Pull-ups</th><th class="n">Repeats</th><th></th></tr></thead><tbody id="testRows"></tbody></table></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- TECHNIQUE -->
+<section id="v-technique" hidden>
+  <div class="band"><div class="wrap grid2">
+    <div>
+      <h2>Technique for what the problem demands</h2>
+      <label>Your level</label><div id="techLevel"></div>
+      <label>What does the problem demand?</label><div class="chips" id="demChips"></div>
+      <div class="week" id="techList" style="margin-top:16px"></div>
+    </div>
+    <div class="card">
+      <h3>Warm up before you try new moves</h3>
+      <p>New techniques need a body that is warm and moving well. The <a href="#warmup">Warm-up tab</a> builds a warm-up for your level and the type of climbing you're doing, plus stretches for after.</p>
+      <p class="note">Video links open a YouTube search for that move, so you can pick a coach you like.</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- WARMUP -->
+<section id="v-warmup" hidden>
+  <div class="band"><div class="wrap grid2">
+    <div>
+      <h2>Warm-up for today's climbing</h2>
+      <label>Your level</label><div id="wuLevel"></div>
+      <label>What are you climbing today?</label><div class="chips" id="wuTypes"></div>
+      <div id="wuOut" style="margin-top:16px"></div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Before climbing: dynamic moves</h3>
+        <p class="note">Moving stretches that raise temperature and range of motion. Don't hold static stretches before climbing; they can leave you weaker for a short while.</p>
+        <div id="preAll"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>After the session: static stretches</h3>
+        <p class="note">Hold each 30 to 60 s, gently, never into pain. Also good on rest days.</p>
+        <div id="postAll"></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- SESSIONS -->
+<section id="v-sessions" hidden>
+  <div class="band"><div class="wrap" style="max-width:900px">
+    <h2>Session guide</h2>
+    <p>Every session in your plan, explained: what it is, why it is there, how to run it, and when to stop. Tap a session name anywhere in the app to jump here.</p>
+    <div id="libList"></div>
+  </div></div>
+</section>
+
+<!-- ABOUT -->
+<section id="v-about" hidden>
+  <div class="band"><div class="wrap" style="max-width:820px">
+    <h2>How Chalkline works</h2>
+    <h3 style="margin-top:20px">Ramp rate</h3>
+    <p>Every session gets a load: minutes on the wall × how hard it felt (0 to 10). Your ramp rate compares the last 7 days with your usual week.</p>
+    <p><b>Ramp rate = load in the last 7 days ÷ your average weekly load over the last 4 weeks</b> (the 28-day total divided by 4; while you have 21 to 27 days of history it uses the 21-day total divided by 3). The baseline is a weekly average, never a daily one, so a steady week reads about 1.0.</p>
+    <div class="scroll"><table><thead><tr><th>Ramp rate</th><th>Zone</th><th>What it means</th></tr></thead><tbody>
+      <tr><td>Below 0.8</td><td>Easing off</td><td>Less than your usual week. Fine for a rest week; if it lasts, you start losing fitness.</td></tr>
+      <tr><td>0.8 to 1.3</td><td>In range</td><td>Building at a pace your body is used to.</td></tr>
+      <tr><td>1.3 to 1.5</td><td>Ramping fast</td><td>Watch your check-ins and any finger or shoulder pain.</td></tr>
+      <tr><td>Above 1.5</td><td>Spike</td><td>A big jump. Cut volume and intensity 30 to 50% for a few days, then build back by no more than 10 to 15% a week.</td></tr>
+    </tbody></table></div>
+    <h3 style="margin-top:20px">What this number can and can't tell you</h3>
+    <p>It tells you how fast your training is changing. It can't predict injury: research on this ratio is contested and it has never been tested in climbing. It also doesn't see tendon stress directly, which is why finger-heavy sessions are tracked on their own. Chalkline waits for three weeks of logging before showing it, because before then the number swings wildly. To see it sooner, enter your usual week from before you started logging, or log your past sessions with their real dates.</p>
+    <p><b>Your body outranks the number.</b> Pain, a poor check-in, or a run of sessions that left you drained will always turn today's call to back off, even when the ramp rate looks fine.</p>
+    <h3 style="margin-top:20px">Session outcomes</h3>
+    <p>The real test of a session is how the next one feels. Rate each session the following day: <b>Sharper</b> (you came back better), <b>Steady</b> (no change), <b>Flat</b> (trained tired, small cost), <b>Drained</b> (dug a recovery hole), <b>Hurt</b> (pain or injury). Stack Sharper and Steady sessions; two or more Flat or worse in a row means back off.</p>
+    <h3 style="margin-top:20px">Ideas and sources</h3>
+    <p>Load model and phase structure follow the acute-to-chronic workload approach described in Charlie Schreiber's ebook <i>5 Key Principles of Climbing Training</i>, written up here in Chalkline's own words. Chalkline isn't affiliated with or endorsed by its author. Training evidence from Stien et al. 2023, Devise et al. 2022 and Quarmby et al. 2023. Not medical advice: sharp pain, swelling, a pop, or pain lasting more than a few days needs a clinician.</p>
+    <h3 style="margin-top:20px">Your data</h3>
+    <p id="dataWhere"></p>
+    <div class="actions"><button class="btn ghost" type="button" id="dlData">Download backup</button><label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Restore from file<input type="file" id="fileIn" accept="application/json,.json" hidden></label><button class="btn ghost" type="button" id="copyData">Copy my data</button><button class="btn ghost" type="button" id="loadSample">Load sample data</button><button class="btn ghost" type="button" id="wipeData">Delete everything</button></div>
+    <details><summary>Import data</summary><textarea id="importBox" placeholder="Paste data copied from Chalkline"></textarea><div class="actions"><button class="btn" type="button" id="importBtn">Import</button><span class="note" id="importMsg"></span></div></details>
+    <div id="wipeConfirm" class="warnbox" hidden>Delete every session, check-in, plan and test? <div class="actions"><button class="btn" type="button" id="wipeYes">Yes, delete</button><button class="btn ghost" type="button" id="wipeNo">Keep</button></div></div>
+  </div></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>ds(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const fmt=s=>pd(s).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const fmtS=s=>pd(s).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+const uid=()=>Math.random().toString(36).slice(2,10);
+const toastEl=$('#toast');let tt;
+const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2000)};
+
+// ---------- vocab (original names) ----------
+const TYPES=[['limit','Limit bouldering'],['board','Board session'],['volume','Volume / mileage'],['power','Power or linkups'],['pe','Power endurance circuits'],['hang','Hangboard or lifts'],['technique','Technique drills'],['strength','Gym strength / antagonists'],['outdoor','Outdoor day'],['easy','Easy / recovery climb']];
+const FINGER=[['edges','Small edges'],['crimp','Closed crimp'],['steep','Steep board'],['maxhang','Max hangs'],['pockets','Pockets'],['campus','Campus']];
+const STOPS=[['plan','Finished what I planned'],['quality','Quality dropped'],['grip','Grip or coordination faded'],['onemore','Caught myself thinking "one more go"'],['pain','Pain or a tweak'],['time','Ran out of time']];
+const OUT=[['sharper','Sharper','#1f9e8a','Came back better'],['steady','Steady','#79b8ad','No change'],['flat','Flat','#c9ab70','Trained tired, small cost'],['drained','Drained','#8a6f88','Dug a recovery hole'],['hurt','Hurt','#e0335a','Pain or injury']];
+const OUTM=Object.fromEntries(OUT.map(o=>[o[0],o]));
+const CHECK=[['sleep','Sleep last night',['Awful','Poor','OK','Good','Great']],['energy','Energy',['Empty','Low','OK','Good','Sharp']],['fresh','Muscles and skin',['Wrecked','Sore','OK','Fresh','Very fresh']],['motivation','Motivation',['None','Low','OK','Keen','Fired up']]];
+const LIMS=[['fingers','Finger strength','Holding small edges and pinches at your limit'],['pull','Pulling power','Big moves, lock-offs and explosive pulls'],['pe','Power endurance','Staying strong through 8 to 15 hard moves'],['tension','Tension on steep walls','Keeping feet on when it gets steep'],['feet','Footwork and precision','Placing feet once, quietly, and trusting them'],['dynamic','Dynamic movement','Deadpoints, coordination, catching swings'],['head','Head game','Committing, reading sequences, falling well']];
+const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const vid=q=>`<a class="vid" href="${yt(q)}" target="_blank" rel="noopener">Watch how</a>`;
+const LEVELS=[['b','Beginner','V0 to V3'],['i','Intermediate','V4 to V6'],['a','Advanced','V7 to V10+']];
+const LVI={b:0,i:1,a:2};
+const lvl=()=>S.level||'i';
+// order to break ties, by level, with the reason shown to the climber
+const PRIO={b:['feet','head','tension','dynamic','pull','pe','fingers'],i:['feet','tension','fingers','pull','dynamic','pe','head'],a:['fingers','tension','pull','dynamic','pe','feet','head']};
+const PRIOWHY={b:'At V0 to V3, footwork, body position and confidence bring the fastest gains, and tendons are still adapting, so finger strength comes last.',i:'At V4 to V6, precise feet and body tension usually unlock the most problems, with finger strength close behind.',a:'At V7 and up, finger strength and tension are usually the deciding factors, so they lead when ratings are tied.'};
+// drills: [text, video search]
+const DRILLS={
+ fingers:{b:[['Climb lots of problems on small holds at your flash grade. Real holds build fingers safely at this stage.','climbing crimp technique beginners'],['Hold small edges in a half crimp (thumb off, fingers bent about 90°), not a full crimp.','half crimp vs full crimp climbing'],['Skip the hangboard for now. Most coaches wait until you climb around V4 and have a year or more of steady climbing.','when should climbers start hangboarding']],
+  i:[['Max hangs on a 20 mm edge, half crimp, 7 to 10 s, 3 min rest, 5 or 6 sets, twice a week.','max hangs 20mm edge hangboard protocol'],['Board problems on small holds, rotating half crimp, open hand and pinch.','open hand vs half crimp climbing grip'],['Stop the set when hang time drops by a second.','hangboard training mistakes']],
+  a:[['Max hangs or one-arm lifts near your max, low volume, long rest.','one arm lift block finger strength'],['Limit board problems on the smallest edges, one grip type per session.','board climbing small edges training'],['Retest every 4 to 6 weeks; stop sets the moment force drops.','finger strength test climbing']]},
+ pull:{b:[['Pull-up progressions: slow lowering (negatives), then full reps, 3 sets of 3 to 6.','pull up progression negatives'],['On overhangs, keep arms straight and pull only when you must.','straight arms climbing technique'],['Lock-off holds on big jugs: 3 s at chest height, each arm.','lock off climbing drill']],
+  i:[['Weighted pull-ups, 3 to 5 reps, full rest.','weighted pull ups for climbing'],['Limit boulders with one big move, 3 to 5 tries each.','limit bouldering session'],['Lock-off holds at 90° and 120°.','lock off training climbing']],
+  a:[['Weighted pull-ups at about 85 to 90% for triples.','weighted pull ups heavy climbers'],['Campus ladders on big rungs; stop when the reach slows.','campus board ladders technique'],['Explosive pull-ups, chest to bar, full rest.','explosive pull ups climbing power']]},
+ pe:{b:[['Climb 3 or 4 easy problems back to back without stepping off.','bouldering endurance circuits beginners'],['Up, down, up: climb an easy problem, downclimb it, climb it again.','downclimbing bouldering drill'],['Cut rests between problems to about a minute.','bouldering volume session']],
+  i:[['4 problems × 4 rounds, three grades below your max, 1:1 rest.','bouldering 4x4 training'],['Link two problems with a short rest between them.','boulder linkups training'],['End the set once a move you usually do cleanly gets sloppy.','power endurance bouldering']],
+  a:[['Board 4×4s on benchmark problems.','board 4x4 climbing power endurance'],['Long linkups of 15 to 25 hard moves.','bouldering linkup power endurance'],['Intervals: 1 min on, 1 min off, 6 rounds on a steep wall.','climbing intervals power endurance']]},
+ tension:{b:[['On easy overhangs, pause each move with both feet still on.','keep feet on overhang climbing'],['Pull your toes into footholds instead of just standing on them.','toe pressure climbing technique'],['Core: dead bugs and hollow holds, 3 sets.','hollow body hold progression']],
+  i:[['Steep board problems with small feet: no foot cuts allowed.','body tension climbing drills'],['Hover your hips: hold each position 2 s before the next hand.','core tension bouldering'],['Hanging knee raises, then tuck front lever.','front lever progression climbers']],
+  a:[['Steep board at 40° or more on tiny feet, no cutting.','steep board climbing body tension'],['Front lever progressions: one leg, straddle, full.','front lever progression'],['Heel and toe hook tension: pull with the hamstring and shin.','heel hook toe hook tension climbing']]},
+ feet:{b:[['Silent feet: every placement makes no sound.','silent feet climbing drill'],['Leg drive: stand up with your legs and keep arms straight; arms steer, legs lift.','leg drive climbing technique'],['Watch each foot all the way onto the hold before moving a hand.','climbing footwork for beginners']],
+  i:[['Hover each foot 2 s before placing it.','climbing footwork drills'],['Smear practice on volumes and blank wall.','smearing technique climbing'],['Repeat one problem 3 times with fewer foot readjustments each time.','precise footwork bouldering']],
+  a:[['Board problems on the worst feet only.','advanced footwork bouldering'],['Downclimb every problem you send.','downclimbing training'],['Plan feet before hands when reading a problem.','reading boulder problems feet first']]},
+ dynamic:{b:[['Small deadpoints: move from the hips and grab at the top of your reach.','deadpoint climbing technique'],['Practise jumping and landing from low on the mat.','how to fall bouldering'],['Swing your hips to build momentum before a reach.','momentum climbing technique']],
+  i:[['Deadpoint ladders: stop the drill as soon as the catch slows.','deadpoint drill bouldering'],['Coordination starts at flash grade, 3 tries each.','coordination moves bouldering'],['Film one go and see where your hips go.','dyno technique beginners']],
+  a:[['Paddle and double-clutch dynos.','paddle dyno climbing'],['Run-and-jump starts, competition style.','run and jump bouldering technique'],['Max-distance deadpoints on a board.','max deadpoint training']]},
+ head:{b:[['Learn to fall: from low, land on your feet and roll back.','how to fall bouldering beginners'],['Read the whole problem before each go.','how to read a boulder problem'],['Downclimb instead of jumping when you can.','downclimbing bouldering']],
+  i:[['Fall practice from slowly rising heights on good landings.','fear of falling bouldering'],['Say the sequence out loud before each go.','visualization climbing'],['One process goal per attempt, like "drive the hip in", not the send.','process goals climbing']],
+  a:[['Project tactics: split, link, then send from the start.','projecting tactics bouldering'],['A fixed pre-attempt routine: breath, visualise, go.','pre climb routine'],['Top out problems you would usually bail on.','committing highball bouldering']]}
+};
+const STR=[
+ ['warm','Gym warm-up (10 minutes)','Raise your pulse, circle arms and shoulders, band pull-aparts, finger rolls, then 4 to 6 easy problems that get steadily harder.','bouldering warm up routine','all'],
+ ['flex','Forearm flexor stretch','Arm straight, palm out, gently pull fingers back. 30 s each side.','forearm stretch climbers','fingers'],
+ ['ext','Forearm extensor stretch','Arm straight, palm down, gently bend the wrist. 30 s each side.','forearm extensor stretch','fingers'],
+ ['lat','Lat and shoulder stretch','Child\'s pose with arms reaching forward, or hang gently from a bar. 30 to 45 s.','lat stretch for climbers','pull'],
+ ['pec','Doorway chest stretch','Forearm on a door frame, step through. Counters the hunched climbing posture. 30 s.','doorway pec stretch','pull'],
+ ['frog','Frog stretch','Knees wide on the floor, sink hips back. Opens hips for turning in, flagging and drop knees. 60 s.','frog stretch hip mobility','feet'],
+ ['lunge','Hip flexor lunge','Low lunge, squeeze the back glute. Helps high steps and keeping hips close. 30 s each side.','hip flexor stretch lunge','tension'],
+ ['ham','Hamstring fold','Straight legs, hinge forward from the hips. Helps heel hooks and high feet. 45 s.','hamstring stretch for climbers','tension'],
+ ['squat','Deep squat hold','Heels down, chest up, elbows push knees out. Helps rockovers and mantles. 60 s.','deep squat mobility','feet'],
+ ['tspine','Upper back opener','Lie on a foam roller across your upper back, arms overhead. Helps reaching and shoulders. 60 s.','thoracic mobility foam roller'],
+ ['wrist','Wrist circles and rotations','Slow circles both ways, then palm up and down turns. Before and after sessions. 30 s.','wrist mobility warm up','fingers']
+];
+const LIMSTR={fingers:['flex','ext','wrist'],pull:['lat','pec','tspine'],pe:['flex','lat'],tension:['ham','lunge'],feet:['frog','squat'],dynamic:['lunge','tspine'],head:['warm']};
+// techniques: [name, start level, demands, how, video search]
+const DEM=[['all','Every problem'],['slab','Slab'],['vertical','Vertical'],['overhang','Overhang'],['roof','Roof'],['crimpy','Crimpy'],['slopers','Slopers and compression'],['dynamic','Dynamic'],['topout','Top-outs']];
+const TECH=[
+ ['Leg drive','b',['all','vertical','overhang','slab'],'Push up through the foot like climbing a ladder, so your legs lift you and your arms just hold on. Feet first, then stand.','leg drive climbing technique'],
+ ['Straight arms','b',['overhang','vertical','roof'],'Hang off a straight arm between moves and only bend it to reach. Saves your biceps for the crux.','straight arms climbing technique'],
+ ['Precise feet','b',['all'],'Look at the foothold until your foot is on it, place it once, and don\'t shuffle.','precise footwork climbing beginners'],
+ ['Edging','b',['vertical','crimpy','slab'],'Stand on the inside or outside edge of the shoe, not the middle, for more reach and grip.','edging technique climbing'],
+ ['Smearing','b',['slab'],'Press the sole flat onto the wall, heel low, weight right over the foot.','smearing climbing technique'],
+ ['Hips to the wall','b',['vertical','overhang'],'Turn side-on so one hip touches the wall; you reach further and your weight goes onto your feet.','turning hips in climbing'],
+ ['High step and rockover','b',['slab','vertical','topout'],'Put a foot high, shift your hips over it, and stand up on that leg.','rockover climbing technique'],
+ ['Reading a problem','b',['all'],'Before you start, trace hands and feet with your hands from the ground and decide where each foot goes.','how to read a boulder problem'],
+ ['Underclings','b',['vertical','roof'],'Grip the hold palm up and push your feet up high so you pull up against it.','undercling climbing technique'],
+ ['Stemming','b',['vertical','slab'],'Press feet out against two surfaces, like a corner, to rest weight off your arms.','stemming climbing technique'],
+ ['Mantling','b',['topout','slab'],'Press down on the hold with your palm, get a foot up beside your hand, and stand.','mantle climbing technique'],
+ ['Flagging','i',['vertical','overhang'],'Put a free leg out to the side to balance, so you don\'t swing off a one-sided hold.','flagging climbing technique'],
+ ['Drop knee','i',['overhang','vertical'],'Turn one knee down and in to push your hip to the wall and lock a long reach.','drop knee climbing technique'],
+ ['Heel hook','i',['overhang','roof','slopers'],'Hook the heel on a hold and pull with your hamstring like a third arm.','heel hook technique'],
+ ['Toe hook','i',['roof','overhang'],'Pull the top of your toes against a hold to keep your body from swinging off.','toe hook technique climbing'],
+ ['Body tension','i',['overhang','roof'],'Pull your feet into the wall and squeeze your core so your feet stay on when it\'s steep.','body tension climbing'],
+ ['Deadpoint','i',['dynamic','overhang','vertical'],'Move from your hips and catch the hold at the top of your movement, when you\'re weightless.','deadpoint climbing technique'],
+ ['Sloper position','i',['slopers'],'Keep hips low and under the hold, arms straight, and use as much skin as you can.','slopers technique climbing'],
+ ['Compression','i',['slopers'],'Squeeze two opposite holds or a feature between your hands, with feet pressing in too.','compression climbing technique'],
+ ['Gastons and side pulls','i',['vertical','crimpy'],'Pull sideways on the hold and lean your body the opposite way so the force holds you on.','gaston climbing technique'],
+ ['Crimp grips','i',['crimpy'],'Choose half crimp for most small edges and open hand where you can; save the full crimp.','crimp grip types climbing'],
+ ['Dyno','i',['dynamic'],'Sink, then drive from your legs to jump to a hold, eyes on the target.','dyno technique climbing'],
+ ['Cutting feet and catching the swing','a',['overhang','roof','dynamic'],'When feet come off, keep core tight and pull them back on fast to stop the swing.','foot cut swing control climbing'],
+ ['Bicycle','a',['roof'],'One foot pushes on a hold while the other toe hooks it from behind to pin you in place.','bicycle technique climbing'],
+ ['Kneebar','a',['roof','slopers'],'Wedge the knee and foot between two features to rest or free your hands.','kneebar climbing technique'],
+ ['Coordination moves','a',['dynamic'],'Run, jump, or double-clutch between holds, timing feet and hands together.','coordination bouldering technique']
+];
+const STYLES=[['steep','Steep and crimpy'],['slopers','Slopers and compression'],['vertical','Vertical and technical'],['highball','Tall and committing'],['mixed','Mixed styles']];
+const STYLEDO={steep:'Set or pick steep problems on small holds; most of your replica time goes on the board.',slopers:'Seek out compression and sloper problems; practise tension and hip position.',vertical:'Vertical walls, small feet, precise weight shifts; film and fix footwork.',highball:'Long problems, top-outs, controlled downclimbing; rehearse committing moves when fresh.',mixed:'Rotate wall angles every session so nothing is a surprise on the trip.'};
+
+// ---------- phase templates ----------
+const PH={
+ strength:{name:'Build strength',col:'#3a4048',goal:'Raise peak finger and pulling strength. Low volume, long rests, every rep crisp.',why:'Strength is the base every other quality draws on. Keep volume low enough that each attempt is fast and precise, and finish while you still feel sharp.',s:[['Limit boulders: 3 to 6 move problems, 3 to 5 tries each, full rest','hard'],['Movement practice at flash grade, one technique focus','skill'],['Max hangs or lifts (7 to 12 s) plus weighted pulls','hard','Strength on the wall: hard problems on small holds, plus pull-up progressions'],['Antagonists, shoulders and easy mileage','recovery'],['Second limit session, shorter, different wall angle','hard','Technique session on a different wall angle (see the Technique tab)']]},
+ power:{name:'Power and linking',col:'#8a2c44',goal:'Turn strength into movement: longer hard boulders, linkups, fast coordination.',why:'You now use the strength repeatedly. One maintenance strength session stays in each week so you keep what you built.',s:[['Power boulders: 6 to 12 moves, linkups, quality kept on every go','hard'],['Contact strength and coordination drills','skill'],['Maintenance strength: short max hangs or lifts','hard','Maintenance: a few hard problems on small holds'],['Antagonists, mobility and easy mileage','recovery'],['Power endurance: 4 × 4 circuits, stop when moves get sloppy','hard','Link 3 or 4 easy problems back to back, stop when moves get sloppy']]},
+ spec:{name:'Match the goal',col:'#c4482b',goal:'Train on terrain that copies your goal climbs, with full-effort, send-style attempts.',why:'Strength only counts if it transfers. This phase rehearses the exact styles, angles and holds you will meet on the trip.',s:[['Replica session: problems that copy the trip style','hard'],['Send practice: full attempts with real rest, like on a project','hard'],['Tactics: reading, warm-up routine, attempts under mild fatigue','skill'],['Easy mileage, mobility, skin care','recovery'],['Short maintenance strength','hard','A few hard problems on small holds']]},
+ taper:{name:'Taper and perform',col:'#1f9e8a',goal:'Arrive fresh. Fewer sessions, more rest, short and sharp.',why:'Fitness doesn\'t vanish in two weeks, but fatigue does. Cut volume hard, keep a little intensity, protect skin and sleep.',s:[['Short sharp session: 2 or 3 near-limit problems, stop fresh','hard'],['Easy movement and visualising the goal climbs','skill'],['Rest, sleep, skin care, mobility','recovery']]}
+};
+const LIMSLOT={fingers:'skill',pull:'hard',pe:'hard',tension:'skill',feet:'skill',dynamic:'skill',head:'skill'};
+
+// ---------- state + storage ----------
+const KEY='chalkline-v1';
+const blank=()=>({v:1,sample:false,sessions:[],checks:[],plan:{name:'',date:'',start:'',days:3,style:'steep'},lims:{},tests:[],level:'b'});
+let S=blank(),db=null,docRef=null,mode='local',saveT=null,writing=false,again=false;
+const loadLocal=()=>{try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}};
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const setSave=t=>{$('#saveState').textContent=t};
+async function flush(){
+  if(!docRef)return;
+  if(writing){again=true;return}
+  writing=true;
+  try{await docRef.set(JSON.parse(JSON.stringify(S)));setSave('Saved to your Claude account')}
+  catch(e){setSave(e&&e.code==='quota_exceeded'?'Account storage full; saved in this browser':'Saved on this device')}
+  writing=false;if(again){again=false;flush()}
+}
+function persist(){saveLocal();if(docRef){setSave('Saving…');clearTimeout(saveT);saveT=setTimeout(flush,600)}}
+
+// ---------- sample data ----------
+function sample(){
+  const s=blank();s.sample=true;const t=today();
+  const pat=[['limit',100,7,['edges','steep'],'V5'],['technique',75,4,[],'V3'],['board',90,8,['crimp','steep'],'V5'],['volume',110,5,[],'V4'],['hang',45,8,['maxhang'],''],['limit',95,7,['edges'],'V6'],['power',90,7,['steep'],'V5']];
+  let k=0;
+  for(let d=-36;d<=-1;d++){
+    const wd=pd(addD(t,d)).getDay();
+    if(![1,3,5,6].includes(wd))continue;
+    const p=pat[k++%pat.length];const ramp=d>-8?1.25:1;
+    const out=d===-1?null:(d>-8&&k%3===0?'flat':(k%4===0?'steady':'sharper'));
+    s.sessions.push({id:uid(),date:addD(t,d),type:p[0],min:Math.round(p[1]*ramp),rpe:p[2],finger:p[3],top:p[4],sends:p[0]==='volume'?14:5,goal:['Quiet feet','Commit to the dyno','Hips close on the board','Stop when the catch slows'][k%4],stop:k%3?'plan':'quality',notes:'',outcome:out});
+  }
+  for(let d=-20;d<=0;d++)s.checks.push({date:addD(t,d),sleep:3+(d%3?1:0),energy:3+(d%2?1:0),fresh:3,motivation:4,finger:d>-4?2:0,shoulder:0});
+  s.plan={name:'Spring bouldering trip',date:addD(t,98),start:addD(t,-14),days:3,wd:[0,2,5],best:5,style:'steep'};
+  s.lims={fingers:2,pull:3,pe:3,tension:2,feet:4,dynamic:3,head:3};s.level='i';
+  s.tests=[{id:uid(),date:addD(t,-35),bw:68,hang:8,pull:11,rep:22},{id:uid(),date:addD(t,-3),bw:68,hang:11,pull:12,rep:25}];
+  return s;
+}
+
+// ---------- load math ----------
+const loadOf=x=>(+x.min||0)*(+x.rpe||0);
+function sumRange(from,to){let t=0;for(const x of S.sessions)if(x.date>=from&&x.date<=to)t+=loadOf(x);return t}
+function firstDate(){return S.sessions.reduce((m,x)=>!m||x.date<m?x.date:m,'')}
+function baseWeek(){const b=S.base;return b&&b.sess>0&&b.min>0&&b.rpe>0?b.sess*b.min*b.rpe:0}
+function ratioAt(day){
+  const f=firstDate();if(!f||day<f)return{ready:false,days:0};
+  const days=diff(f,day)+1,acute=sumRange(addD(day,-6),day),bw=baseWeek();
+  if(days<28&&bw){const fill=28-days,chronic=(sumRange(addD(day,-27),day)+bw/7*fill)/4,ac=acute+bw/7*Math.max(0,7-days);
+    return{ready:true,est:true,days,acute:ac,chronic,win:4,ratio:chronic>0?ac/chronic:null,small:chronic<150}}
+  if(days<21)return{ready:false,days,acute};
+  const win=days>=28?4:3;
+  const chronic=sumRange(addD(day,-(win*7-1)),day)/win;
+  return{ready:true,days,acute,chronic,win,ratio:chronic>0?acute/chronic:null,small:chronic<150};
+}
+function zone(r){
+  if(r==null)return['—','var(--low)','No baseline'];
+  if(r<.8)return['Easing off','var(--low)','Less than your usual week. Fine for a rest week; if it lasts you start losing fitness.'];
+  if(r<=1.3)return['In range','var(--ok)','Building at a pace your body is used to.'];
+  if(r<=1.5)return['Ramping fast','var(--warn)','Watch your check-ins and any finger or shoulder pain.'];
+  return['Spike','var(--acc)','A big jump on your usual week. Step down 30 to 50% for a few days, then build back by no more than 10 to 15% a week.'];
+}
+const sorted=()=>[...S.sessions].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+const readiness=c=>c?Math.round(((c.sleep+c.energy+c.fresh+c.motivation)-4)/16*100):null;
+
+// ---------- today's call ----------
+function todaysCall(){
+  const t=today(),c=S.checks.find(x=>x.date===t),r=ratioAt(t),rec=sorted().filter(x=>x.outcome).slice(0,3);
+  const bad=rec.filter(x=>['flat','drained','hurt'].includes(x.outcome)).length;
+  const last=sorted()[0];const why=[];let call,lvl;
+  const pain=c?Math.max(c.finger,c.shoulder):0;
+  if(!c){call='Check in to get today\'s call';lvl='none';why.push('Fill in the check-in below; it takes about 20 seconds.')}
+  else if(pain>=5){call='Rest the sore area today';lvl='stop';why.push(`Pain at ${pain} out of 10 overrides everything else.`,'Sharp pain, swelling, a pop, or pain past a few days: see a clinician.')}
+  else if(last&&last.outcome==='hurt'){call='Rest or easy movement only';lvl='stop';why.push('Your last session left you hurt.')}
+  else if(readiness(c)<30||c.energy===1||c.fresh===1||(last&&last.outcome==='drained'&&readiness(c)<55)){call='You\'re drained: go home';lvl='home';why.push('Training like this digs the recovery hole deeper. Eat, sleep, and check in again tomorrow.','If you climb anyway, log it. It still counts toward your week and your trip plan.')}
+  else if(pain>=3){call='Train around it: skill day, no hard fingers';lvl='light';why.push(`Pain at ${pain} out of 10. Keep it easy and stop if it climbs.`)}
+  else if(readiness(c)<45){call='Go lighter: skill or recovery';lvl='light';why.push(`Readiness ${readiness(c)} out of 100. Cut volume and intensity by 30 to 50%.`)}
+  else if(bad>=2){call='Go lighter: you\'re stacking tired sessions';lvl='light';why.push(`${bad} of your last ${rec.length} rated sessions were Flat or worse.`)}
+  else if(r.ready&&r.ratio>1.5){call='Step down: load has spiked';lvl='light';why.push(`Ramp rate ${r.ratio.toFixed(2)}. Drop volume 30 to 50% for a few days.`)}
+  else{const pi=planInfo();call=pi&&!pi.out?'Good to go: continue with your trip plan':'Good to train as planned';lvl='go';why.push(`Readiness ${readiness(c)} out of 100.`);if(r.ready&&r.ratio>1.3)why.push(`Ramp rate ${r.ratio.toFixed(2)} is climbing fast: end the session the moment quality drops.`);why.push('Stop when moves get sloppy, grip fades, or you think "one more go".')}
+  if(c&&lvl!=='go'&&r.ready&&r.ratio!=null&&r.ratio<=1.3)why.push(`Ramp rate ${r.ratio.toFixed(2)} looks fine, but how you feel wins.`);
+  return{call,lvl,why,r};
+}
+
+// ---------- wall picture ----------
+function drawWall(){
+  const s=$('#wallSvg'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const r=ratioAt(today());const ratio=r.ready?r.ratio:null;
+  const ang=ratio==null?0:Math.max(-12,Math.min(62,(ratio-.8)/(2-.8)*62));
+  const zc=getComputedStyle(document.documentElement);
+  const base=H-34,wd=Math.min(110,W*.28),px=W*.3,len=Math.max(60,Math.min(H-74,(W-px-wd-30)/Math.sin(62*Math.PI/180)));
+  const rad=ang*Math.PI/180,tx=px+Math.sin(rad)*len,ty=base-Math.cos(rad)*len,nx=wd,ny=0;
+  const pts=`${px},${base} ${px+wd},${base} ${tx+wd},${ty} ${tx},${ty}`;
+  let holds='';const cols=['#e0335a','#1f9e8a','#24272c','#e0335a','#f3f1ec'];
+  for(let i=1;i<6;i++){const f=i/6,o=(i%2?.3:.68);const hx=px+(tx-px)*f+nx*o,hy=base+(ty-base)*f+ny*o;holds+=`<ellipse cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="${7+i%3*2}" ry="6" fill="${cols[i-1]}" stroke="#0004"/>`}
+  const zones=[[.8,'0.8'],[1.3,'1.3'],[1.5,'1.5']].map(([v,l])=>{const a=(v-.8)/1.2*62*Math.PI/180,x=px+Math.sin(a)*(len+14),y=base-Math.cos(a)*(len+14);return`<line x1="${px}" y1="${base}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ffffff40" stroke-dasharray="3 5"/><text x="${(x+6).toFixed(1)}" y="${(y+4).toFixed(1)}" fill="#cfd3d8" font-size="13">${l}</text>`}).join('');
+  const dash=ratio==null?' stroke-dasharray="6 6" fill-opacity=".35"':'';
+  s.innerHTML=`<rect x="0" y="${base}" width="${W}" height="${H-base}" fill="#ffffff14"/>${zones}<polygon points="${pts}" fill="#e5cc98" stroke="#c9ab70" stroke-width="2"${dash}/><polygon points="${px+wd},${base} ${tx+wd},${ty} ${tx+wd+7},${ty+5} ${px+wd+7},${base}" fill="#00000055"/>${ratio==null?'':holds}<text x="6" y="${H-11}" fill="#f3f1ec" font-size="15" font-weight="700" font-family="Archivo">${ratio==null?'Baseline building':'Ramp rate '+ratio.toFixed(2)}</text>`;
+  const z=zone(ratio);
+  $('#wallCap').innerHTML=r.ready?`<span class="zone" style="color:${ratio>1.3?'#ff8aa5':ratio<.8?'#a9c0da':'#6fe0cc'}">${z[0]}.</span> ${z[2]} The steeper the wall, the faster your load is climbing.`:`Day ${r.days} of 21 logged. Your ramp rate appears once three weeks of sessions give it a fair baseline, or right away if you enter your usual week on the Ramp rate tab.`;
+}
+
+// ---------- render: today ----------
+function renderToday(){
+  $('#todayDate').textContent=fmt(today());
+  const c=todaysCall();$('#callTitle').textContent=c.call;
+  $('#callWhy').innerHTML=c.why.map(w=>`<li>${esc(w)}</li>`).join('');
+  const ch=S.checks.find(x=>x.date===today())||{sleep:3,energy:3,fresh:3,motivation:3,finger:0,shoulder:0};
+  $('#checkScales').innerHTML=CHECK.map(([k,l,opts])=>`<label id="lb-${k}">${l}</label><div class="scale" role="group" aria-labelledby="lb-${k}">${opts.map((o,i)=>`<button type="button" data-k="${k}" data-v="${i+1}" aria-pressed="${ch[k]===i+1}">${o}</button>`).join('')}</div>`).join('');
+  $('#cFinger').value=ch.finger;$('#cShoulder').value=ch.shoulder;
+  $('#checkSaved').textContent=S.checks.some(x=>x.date===today())?'Saved for today. Change and save again any time.':'';
+  const last=sorted().find(x=>x.date<=today());
+  if(last){const tl=TYPES.find(t=>t[0]===last.type);$('#lastSess').textContent=`${fmt(last.date)}: ${tl?tl[1]:last.type}, ${last.min} min at effort ${last.rpe}`;
+    $('#outcomeBtns').innerHTML=OUT.map(o=>`<button type="button" data-o="${o[0]}" aria-pressed="${last.outcome===o[0]}"><span class="dot" style="background:${o[2]}"></span>${o[1]}</button>`).join('');
+    $('#outcomeNote').textContent=last.outcome?OUTM[last.outcome][3]+'.':'';}
+  else{$('#lastSess').textContent='No sessions logged yet.';$('#outcomeBtns').innerHTML='';$('#outcomeNote').textContent=''}
+  const pl=planInfo();
+  const tp=pl&&!pl.out?todaysPlanned():null;
+  $('#todayPlan').innerHTML=pl?`<p><b>${esc(PH[pl.cur].name)}</b>, week ${pl.wk} of ${pl.total}.</p><p>${tp&&tp.st.status==='done'?esc(tp.st.note)+'.':tp&&tp.st.status==='swapped'?esc(tp.st.note)+'.':tp&&tp.s?`Planned today: <b>${libLink(tp.s.sh)}</b>`:'Today is a rest day in your plan.'}${tp&&tp.step?' Step-down week: 30 to 50% less volume.':''}</p><a href="#plan">See this week</a>`:'<p class="note">No trip plan yet. <a href="#plan">Set a goal date</a> to get phases and weekly sessions.</p>';
+  $('#todaySession').innerHTML=sessionPlanHtml();
+  drawWall();
+}
+$('#checkScales').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#checkForm').addEventListener('submit',e=>{e.preventDefault();const c={date:today()};
+  for(const[k]of CHECK){const b=document.querySelector(`button[data-k="${k}"][aria-pressed=true]`);c[k]=b?+b.dataset.v:3}
+  c.finger=Math.max(0,Math.min(10,+$('#cFinger').value||0));c.shoulder=Math.max(0,Math.min(10,+$('#cShoulder').value||0));
+  S.checks=S.checks.filter(x=>x.date!==c.date);S.checks.push(c);S.checks=S.checks.slice(-400);persist();renderToday();renderPlan();renderLoad();toast('Check-in saved')});
+$('#outcomeBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;const last=sorted().find(x=>x.date<=today());if(!last)return;
+  last.outcome=last.outcome===b.dataset.o?null:b.dataset.o;persist();renderToday();renderLog();renderPlan()});
+
+// ---------- render: log ----------
+let editId=null;
+$('#lType').innerHTML=TYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
+$('#lStop').innerHTML=STOPS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
+$('#lFinger').innerHTML=FINGER.map(t=>`<button type="button" data-f="${t[0]}" aria-pressed="false">${t[1]}</button>`).join('');
+$('#lFinger').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
+const upLoad=()=>{$('#lLoad').textContent=Math.round((+$('#lMin').value||0)*(+$('#lRpe').value||0))};
+$('#lMin').addEventListener('input',upLoad);$('#lRpe').addEventListener('input',upLoad);
+function resetLog(){editId=null;$('#logForm').reset();$('#lDate').value=today();$('#lMin').value=90;$('#lRpe').value=6;$('#lFinger').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));$('#logTitle').textContent='Log a session';$('#logSubmit').textContent='Save session';$('#logCancel').hidden=true;upLoad()}
+$('#logCancel').addEventListener('click',resetLog);
+$('#logForm').addEventListener('submit',e=>{e.preventDefault();
+  const x={id:editId||uid(),date:$('#lDate').value||today(),type:$('#lType').value,min:Math.max(1,+$('#lMin').value||0),rpe:Math.max(0,Math.min(10,+$('#lRpe').value||0)),finger:[...$('#lFinger').querySelectorAll('button[aria-pressed=true]')].map(b=>b.dataset.f),top:$('#lTop').value.trim(),sends:$('#lSends').value===''?null:+$('#lSends').value,goal:$('#lGoal').value.trim(),stop:$('#lStop').value,notes:$('#lNotes').value.trim(),outcome:null};
+  const old=S.sessions.find(s=>s.id===editId);if(old)x.outcome=old.outcome;
+  S.sessions=S.sessions.filter(s=>s.id!==x.id);S.sessions.push(x);persist();toast(editId?'Session updated':'Session saved');resetLog();renderAll()});
+function renderLog(){
+  const list=sorted().slice(0,40);$('#sessEmpty').hidden=list.length>0;
+  $('#sessList').innerHTML=list.map(x=>{const tl=TYPES.find(t=>t[0]===x.type),o=x.outcome&&OUTM[x.outcome],st=STOPS.find(t=>t[0]===x.stop);
+    return`<li><div class="when">${esc(fmtS(x.date))}</div><div><b>${esc(tl?tl[1]:x.type)}</b>${x.top?' · top '+esc(x.top):''}<div class="meta"><span class="num">${x.min} min</span> · effort ${x.rpe} · load <span class="num">${Math.round(loadOf(x))}</span>${x.finger&&x.finger.length?' · fingers: '+x.finger.map(f=>esc((FINGER.find(t=>t[0]===f)||[,f])[1])).join(', '):''}</div>${x.goal?`<div class="meta">Goal: ${esc(x.goal)}</div>`:''}${st?`<div class="meta">Stopped: ${esc(st[1])}</div>`:''}${x.notes?`<div class="meta">${esc(x.notes)}</div>`:''}${o?`<div class="meta"><span class="dot" style="background:${o[2]}"></span> ${o[1]}</div>`:''}</div><div class="chips"><button type="button" class="btn small ghost" data-e="${esc(x.id)}">Edit</button><button type="button" class="btn small ghost" data-d="${esc(x.id)}">Delete</button></div></li>`}).join('');
+}
+$('#sessList').addEventListener('click',e=>{const ed=e.target.closest('[data-e]'),de=e.target.closest('[data-d]');
+  if(ed){const x=S.sessions.find(s=>s.id===ed.dataset.e);if(!x)return;editId=x.id;$('#lDate').value=x.date;$('#lType').value=x.type;$('#lMin').value=x.min;$('#lRpe').value=x.rpe;$('#lTop').value=x.top||'';$('#lSends').value=x.sends??'';$('#lGoal').value=x.goal||'';$('#lStop').value=x.stop||'plan';$('#lNotes').value=x.notes||'';
+    $('#lFinger').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(x.finger||[]).includes(b.dataset.f)));$('#logTitle').textContent='Edit session';$('#logSubmit').textContent='Update session';$('#logCancel').hidden=false;upLoad();$('#logForm').scrollIntoView({behavior:'smooth'})}
+  if(de){S.sessions=S.sessions.filter(s=>s.id!==de.dataset.d);persist();renderAll();toast('Session deleted')}});
+
+// ---------- render: load ----------
+function renderLoad(){
+  const t=today(),r=ratioAt(t),z=zone(r.ready?r.ratio:null);
+  const wk=sumRange(addD(t,-6),t);
+  if(!r.ready){
+    $('#loadTitle').textContent=r.days?`Building your baseline: day ${r.days} of 21`:'Log sessions to start your baseline';
+    $('#baseBox').open=true;
+    $('#loadSub').textContent='Ramp rate compares this week with your usual week. It needs three weeks of logging before it means anything, so for now just log every session honestly, and keep any increase to 10 to 15% on last week.';
+    $('#loadKpis').innerHTML=`<div class="kpi"><b class="num">${Math.round(wk)}</b><span>Load, last 7 days</span></div><div class="kpi"><b class="num">${Math.max(0,21-r.days)}</b><span>Days until ramp rate shows</span></div>`;
+    $('#loadAdvice').innerHTML='';
+  }else{
+    $('#loadTitle').innerHTML=`Ramp rate <span class="num" style="color:${z[1]}">${r.ratio==null?'—':r.ratio.toFixed(2)}</span>: ${esc(z[0])}`;
+    $('#loadSub').textContent=z[2]+(r.est?` Estimated: day ${r.days} of 28 uses your usual-week estimate for the days before you started logging.`:'');
+    const lo=r.chronic*.8,hi=r.chronic*1.3;
+    $('#loadKpis').innerHTML=`<div class="kpi"><b class="num">${Math.round(r.acute)}</b><span>This week (last 7 days)</span></div><div class="kpi"><b class="num">${Math.round(r.chronic)}</b><span>Your usual week (${r.win}-week average)</span></div><div class="kpi"><b class="num">${Math.round(lo)} to ${Math.round(hi)}</b><span>In-range weekly load</span></div>`;
+    const c=todaysCall();let adv='';
+    if(r.small)adv+=`<div class="warnbox">Your baseline is small (under 150 a week), so the ratio swings hard on one session. Go by the simple rule instead: no more than 10 to 15% above last week, about <b class="num">${Math.round(sumRange(addD(t,-13),addD(t,-7))*1.15)}</b> this week.</div>`;
+    if(['stop','light','home'].includes(c.lvl))adv+=`<div class="warnbox"><b>Today's call: ${esc(c.call)}.</b> ${esc(c.why[0]||'')} Your check-ins outrank the ratio.</div>`;
+    else if(r.ratio>1.5)adv+=`<div class="warnbox">Step down: aim for about <b class="num">${Math.round(r.acute*.6)}</b> over the next 7 days (30 to 50% less), then grow by 10 to 15% a week.</div>`;
+    else if(r.ratio<=1.3&&r.ratio>=.8)adv+=`<div class="okbox">Room left this week before you leave the range: about <b class="num">${Math.max(0,Math.round(hi-r.acute))}</b>.</div>`;
+    $('#loadAdvice').innerHTML=adv;
+  }
+  const b=S.base||{};$('#bSess').value=b.sess??'';$('#bMin').value=b.min??'';$('#bRpe').value=b.rpe??'';
+  $('#baseBox').hidden=r.days>=28&&!!firstDate();
+  $('#baseNote').textContent=baseWeek()?`Using an estimated usual week of ${Math.round(baseWeek())} load.`:'';
+  // weekly bars
+  const weeks=[];for(let i=7;i>=0;i--){const end=addD(t,-7*i),start=addD(end,-6);weeks.push({start,end,v:sumRange(start,end),f:S.sessions.filter(x=>x.date>=start&&x.date<=end&&x.finger&&x.finger.length).length})}
+  const mx=Math.max(1,...weeks.map(w=>w.v)),mf=Math.max(3,...weeks.map(w=>w.f));
+  $('#weekBars').innerHTML=weeks.map((w,i)=>`<div class="bar"><span>${i===7?'This week':fmtS(w.start)}</span><i class="${i===7?'cur':''}" style="width:${(w.v/mx*100).toFixed(1)}%"></i><span class="num" style="text-align:right">${Math.round(w.v)}</span></div>`).join('');
+  $('#fingerBars').innerHTML=weeks.map((w,i)=>`<div class="bar"><span>${i===7?'This week':fmtS(w.start)}</span><i class="${i===7?'cur':''}" style="width:${(w.f/mf*100).toFixed(1)}%"></i><span class="num" style="text-align:right">${w.f}</span></div>`).join('');
+  // consecutive crimp-heavy days
+  const days=[...new Set(S.sessions.filter(x=>x.finger&&(x.finger.includes('crimp')||x.finger.includes('edges'))).map(x=>x.date))].sort();
+  let run=1,best=days.length?1:0;for(let i=1;i<days.length;i++){run=diff(days[i-1],days[i])===1?run+1:1;if(diff(days[i],t)<=14)best=Math.max(best,run)}
+  $('#fingerFlag').innerHTML=best>=2?`<div class="warnbox">${best} crimp-heavy days back to back in the last two weeks. Rotate grip types (open hand, pinch) or put a rest day between them.</div>`:'<p class="note">Crimp-heavy days are spaced out. Keep rotating grip types.</p>';
+  drawRatio();
+}
+function drawRatio(){
+  const s=$('#ratioSvg'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const t=today(),pts=[];for(let i=41;i>=0;i--){const d=addD(t,-i),r=ratioAt(d);pts.push({d,v:r.ready?r.ratio:null})}
+  const m={l:34,r:12,t:10,b:26},ymax=Math.max(2,...pts.map(p=>p.v||0)),X=i=>m.l+i/41*(W-m.l-m.r),Y=v=>m.t+(1-v/ymax)*(H-m.t-m.b);
+  let path='',on=false;pts.forEach((p,i)=>{if(p.v==null){on=false;return}path+=(on?'L':'M')+X(i).toFixed(1)+','+Y(p.v).toFixed(1);on=true});
+  const ticks=[0,.8,1.3,1.5,2].filter(v=>v<=ymax).map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`).join('');
+  const xl=[0,14,28,41].filter((_,i)=>W>=520||i%2===0||i===3).map(i=>`<text x="${X(i)}" y="${H-6}" text-anchor="${i===0?'start':i===41?'end':'middle'}" font-size="12" fill="var(--mute)">${i===41?'Today':fmtS(pts[i].d)}</text>`).join('');
+  const lastI=pts.length-1,lv=pts[lastI].v;
+  s.innerHTML=`<rect x="${m.l}" y="${Y(1.3)}" width="${W-m.l-m.r}" height="${Y(.8)-Y(1.3)}" fill="var(--ok)" opacity=".14"/><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${Math.max(0,Y(1.5)-m.t)}" fill="var(--acc)" opacity=".08"/>${ticks}${xl}<path d="${path}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${lv!=null?`<circle cx="${X(lastI)}" cy="${Y(lv)}" r="5" fill="var(--acc)"/>`:''}${path?'':`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="14">Appears after 21 days of logging</text>`}`;
+}
+
+// ---------- plan ----------
+$('#pStyle').innerHTML=STYLES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+function phases(p){
+  if(!p.date||!p.start)return null;const total=Math.ceil((diff(monday(p.start),p.date)+1)/7);if(total<1)return null;
+  let taper=total>=8?2:1,spec=Math.max(1,Math.round(total*.2)),pow=Math.round(total*.35),str=total-taper-spec-pow;
+  if(total<=3){return[['spec',total-1],['taper',1]].filter(x=>x[1]>0)}
+  if(str<1){pow=Math.max(0,pow+str-1);str=Math.min(1,total-taper-spec)}
+  return[['strength',str],['power',pow],['spec',spec],['taper',taper]].filter(x=>x[1]>0);
+}
+function planInfo(){const p=S.plan,ph=phases(p);if(!ph)return null;const total=ph.reduce((a,b)=>a+b[1],0),wk=Math.floor(diff(monday(p.start),today())/7)+1;
+  if(wk<1||wk>total)return{ph,total,wk,cur:wk<1?ph[0][0]:'taper',out:wk<1?'before':'after'};let acc=0,cur=ph[0][0];for(const[k,n]of ph){if(wk<=acc+n){cur=k;break}acc+=n}return{ph,total,wk,cur}}
+let lowE=false;
+$('#baseForm').addEventListener('submit',e=>{e.preventDefault();const n=id=>Math.max(0,+$(id).value||0);S.base={sess:n('#bSess'),min:n('#bMin'),rpe:Math.min(10,n('#bRpe'))};persist();renderAll();toast(baseWeek()?'Estimate saved':'Estimate cleared')});
+// pre-climb dynamic moves: [id, category, name, how, video search]
+const WCAT={pulse:'Get warm',spine:'Back and spine',shoulders:'Shoulders',fingers:'Fingers and wrists',hips:'Hips and legs'};
+const DYN=[
+ ['pulse','pulse','Pulse raiser','Easy jog, skipping, jumping jacks or the rowing machine until you feel warm and slightly out of breath. 3 to 5 min.','dynamic warm up cardio climbing'],
+ ['catcow','spine','Cat-cow','On hands and knees, round then arch your back slowly. 8 reps.','cat cow mobility'],
+ ['trot','spine','Thoracic rotations','On hands and knees, hand behind head, rotate the elbow up to the ceiling. 8 each side.','thoracic rotation quadruped'],
+ ['inch','spine','Inchworms','Fold forward, walk hands out to a plank, walk feet back in. 5 reps.','inchworm exercise'],
+ ['circles','shoulders','Arm circles','Small to big circles, forward then back. 10 each way.','arm circles warm up'],
+ ['pullapart','shoulders','Band pull-aparts','Band at chest height, straight arms, pull it apart and squeeze shoulder blades. 15 reps.','band pull apart'],
+ ['passthru','shoulders','Band pass-throughs','Wide grip on a band or towel, lift it over your head and behind you with straight arms. 10 reps.','band shoulder pass through'],
+ ['scap','shoulders','Scapular pull-ups','Hang from a bar or jug, arms straight, pull your shoulders down and back without bending elbows. 2 × 8.','scapular pull ups'],
+ ['wristc','fingers','Wrist circles','Interlace fingers and roll wrists both ways. 20 s.','wrist mobility warm up'],
+ ['flicks','fingers','Finger flicks and fists','Make a tight fist, then flick fingers wide. 20 reps.','finger warm up climbing'],
+ ['feeton','fingers','Feet-on finger loading','On a big edge with feet on the ground or wall, press into the hold for 10 s at about half effort, then three-quarters. 3 to 4 reps.','finger warm up feet on hangboard'],
+ ['legswing','hips','Leg swings','Hold the wall, swing each leg forward and back, then side to side. 10 each.','leg swings dynamic'],
+ ['hipcirc','hips','Hip circles','Stand on one leg, draw big circles with the other knee. 8 each way.','hip circles standing mobility'],
+ ['9090','hips','90/90 switches','Sit with both knees bent at 90°, rotate both knees to the other side. 8 each side.','90 90 hip switch'],
+ ['cossack','hips','Cossack squats','Wide stance, shift into a deep squat on one side, other leg straight. 6 each side.','cossack squat'],
+ ['jumps','hips','Small jumps and landings','Jump off the mat edge or a low hold and land soft on both feet. 5 reps.','bouldering landing technique']
+];
+// post-session static stretches: [id, category, name, how, video search]
+const POST=[
+ ['flex','fingers','Forearm flexor stretch','Arm straight, palm out, gently pull fingers back. 30 s each side.','forearm stretch climbers'],
+ ['ext','fingers','Forearm extensor stretch','Arm straight, palm down, gently bend the wrist. 30 s each side.','forearm extensor stretch'],
+ ['prayer','fingers','Prayer stretch','Palms together in front of your chest, lower your hands slowly until you feel the stretch. 30 s.','prayer stretch wrist'],
+ ['lat','shoulders','Lat stretch','Child\'s pose with arms reaching forward, walk hands to one side then the other. 30 to 45 s.','lat stretch for climbers'],
+ ['pec','shoulders','Doorway chest stretch','Forearm on a door frame, step through. Counters the hunched climbing posture. 30 s each side.','doorway pec stretch'],
+ ['tspine','shoulders','Upper back opener','Lie on a foam roller across your upper back, arms overhead. 60 s.','thoracic mobility foam roller'],
+ ['frog','hips','Frog stretch','Knees wide on the floor, sink hips back. Opens hips for turning in, flagging and drop knees. 60 s.','frog stretch hip mobility'],
+ ['lunge','hips','Hip flexor lunge','Low lunge, squeeze the back glute. Helps high steps and keeping hips close. 30 s each side.','hip flexor stretch lunge'],
+ ['ham','hips','Hamstring fold','Straight legs, hinge forward from the hips. Helps heel hooks and high feet. 45 s.','hamstring stretch for climbers'],
+ ['pigeon','hips','Pigeon stretch','Front shin across your body, back leg long, fold forward. 45 s each side.','pigeon stretch'],
+ ['calf','hips','Calf stretch','Hands on the wall, one leg back with the heel down. Tight shoes leave calves stiff. 30 s each side.','calf stretch wall']
+];
+const PCAT={fingers:'Fingers and forearms',shoulders:'Shoulders and back',hips:'Hips and legs'};
+// today's climbing type: [key, name, emphasis categories, extra dynamic ids, prep, stretch categories]
+const CT=[
+ ['limit','Hard bouldering at your limit',['shoulders','fingers'],['scap','feeton'],'Before limit tries, do 2 or 3 single hard moves from problems you know, then one near-limit problem.',['fingers','shoulders']],
+ ['board','Board or crimpy climbing',['fingers','shoulders'],['feeton','scap'],'Load the fingers gradually: big holds first, then medium, then small. Use half crimp and open hand before any full crimp.',['fingers','shoulders']],
+ ['dynamic','Dynamic or comp style',['hips','shoulders'],['jumps','legswing','cossack'],'Practise 3 or 4 small deadpoints and one easy jump move before anything big. Check your landing zone.',['hips','shoulders']],
+ ['slab','Slab and technical',['hips'],['cossack','9090','legswing'],'Climb 2 or 3 easy slabs focusing on standing tall on your feet and trusting smears.',['hips']],
+ ['volume','Volume or endurance',['shoulders'],['circles'],'Start your circuits at the easy end and let the first round be part of the warm-up.',['fingers','shoulders']],
+ ['hang','Hangboard or strength training',['fingers','shoulders'],['feeton','scap','passthru'],'Ramp up your hangs: 3 hangs at about 50%, then 70%, then 85% of today\'s target, 1 to 2 min rest between.',['fingers','shoulders']],
+ ['easy','Easy climbing or recovery',[],[],'The easy climbing is the warm-up. Start on the easiest problems and build slowly.',['fingers','shoulders','hips']]
+];
+const CTK=Object.fromEntries(CT.map(c=>[c[0],c]));
+const WULV={b:{gen:8,ramp:'6 to 8 problems, starting 2 or 3 grades below your max and finishing 1 or 2 below. About 15 minutes. No limit moves until you have climbed for 15 minutes.'},
+ i:{gen:10,ramp:'8 to 10 problems, building to about 1 grade below your max, then 2 or 3 hard single moves. About 20 minutes.'},
+ a:{gen:12,ramp:'10 to 12 problems building to near your max, with feet-on finger loading along the way, then 2 or 3 limit-style moves. 25 to 30 minutes. Stronger fingers need a longer ramp.'}};
+const LIBCT={limit:'limit',limit2:'limit',wallstr:'limit',power:'limit',send:'limit',sharp:'limit',hangs:'hang',maint:'hang',smallhold:'board',coord:'dynamic',pe44:'volume',linkeasy:'volume',easymile:'volume',move:'slab',tech:'slab',tactics:'volume',easymove:'easy',antag:'easy',restskin:'easy',easyrest:'easy'};
+const REPCT={steep:'board',slopers:'limit',vertical:'slab',highball:'limit',mixed:'limit'};
+const ctFor=k=>k==='replica'?(REPCT[S.plan.style]||'limit'):(LIBCT[k]||'limit');
+let wuType='limit';
+function warmup(ct){
+  const L=lvl(),c=CTK[ct]||CTK.limit,lv=WULV[L],easy=ct==='easy';
+  const base=['catcow','trot','circles','pullapart','wristc','flicks','legswing','hipcirc'];
+  const ids=[...new Set([...(easy?['catcow','circles','wristc','legswing']:base),...c[3]])];
+  if(L==='b'){const i=ids.indexOf('feeton');if(i>=0&&ct!=='hang'&&ct!=='board')ids.splice(i,1)}
+  const moves=ids.map(id=>DYN.find(d=>d[0]===id)).filter(Boolean);
+  const byCat={};moves.forEach(m=>{(byCat[m[1]]=byCat[m[1]]||[]).push(m)});
+  const order=['spine','shoulders','fingers','hips'].sort((a,b)=>(c[2].includes(b)?1:0)-(c[2].includes(a)?1:0));
+  const post=POST.filter(p=>c[5].includes(p[1]));
+  return{c,gen:easy?5:lv.gen,byCat,order,ramp:easy?'Start on the easiest problems and build slowly; the session is the warm-up.':lv.ramp,prep:c[4],post,total:easy?10:lv.gen+(L==='b'?15:L==='i'?20:28)};
+}
+const mv=m=>`<li><b>${esc(m[2])}.</b> ${esc(m[3])} ${vid(m[4])}</li>`;
+function warmupHtml(ct,brief){
+  const w=warmup(ct);
+  if(brief)return`<p><b>Warm-up, about ${w.total} min</b> (${esc(w.c[1].toLowerCase())}, ${LEVELS.find(l=>l[0]===lvl())[1].toLowerCase()}): ${w.gen} min pulse raiser and dynamic moves for ${w.order.filter(k=>w.byCat[k]).slice(0,2).map(k=>WCAT[k].toLowerCase()).join(' and ')}, then ${esc(w.ramp.charAt(0).toLowerCase()+w.ramp.slice(1))} <button type="button" class="lib" data-wu="${ct}">Full warm-up</button></p>`;
+  return`<ol class="steps">
+   <li><b>Get warm, 3 to 5 min.</b> ${esc(DYN[0][3])} ${vid(DYN[0][4])}</li>
+   <li><b>Dynamic moves, about ${Math.max(3,w.gen-4)} min.</b> Keep moving; no holding stretches yet.${w.order.filter(k=>w.byCat[k]).map(k=>`<div class="cat"><span class="tag ${w.c[2].includes(k)?'t-hard':'t-recovery'}">${WCAT[k]}${w.c[2].includes(k)?', focus today':''}</span><ul class="drills">${w.byCat[k].map(mv).join('')}</ul></div>`).join('')}</li>
+   <li><b>On the wall.</b> ${esc(w.ramp)}</li>
+   <li><b>Prep for today.</b> ${esc(w.prep)}</li></ol>
+   <h3 style="margin-top:18px">After the session: hold these stretches</h3><p class="note">Gentle, 30 to 60 s each, never into pain.</p>${['fingers','shoulders','hips'].filter(k=>w.post.some(p=>p[1]===k)).map(k=>`<div class="cat"><span class="tag t-skill">${PCAT[k]}</span><ul class="drills">${w.post.filter(p=>p[1]===k).map(mv).join('')}</ul></div>`).join('')}`;
+}
+function renderWarm(){
+  $('#wuLevel').innerHTML=levelChips('lvW');
+  $('#wuTypes').innerHTML=CT.map(c=>`<button type="button" data-ct="${c[0]}" aria-pressed="${wuType===c[0]}">${c[1]}</button>`).join('');
+  $('#wuOut').innerHTML=warmupHtml(wuType,false);
+  $('#preAll').innerHTML=Object.keys(WCAT).map(k=>`<div class="cat"><span class="tag t-hard">${WCAT[k]}</span><ul class="drills">${DYN.filter(d=>d[1]===k).map(mv).join('')}</ul></div>`).join('');
+  $('#postAll').innerHTML=Object.keys(PCAT).map(k=>`<div class="cat"><span class="tag t-skill">${PCAT[k]}</span><ul class="drills">${POST.filter(d=>d[1]===k).map(mv).join('')}</ul></div>`).join('');
+}
+$('#wuTypes').addEventListener('click',e=>{const b=e.target.closest('button[data-ct]');if(!b)return;wuType=b.dataset.ct;renderWarm()});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-wu]');if(!b)return;wuType=b.dataset.wu;renderWarm();location.hash='warmup';window.scrollTo(0,0)});
+// session library: [key, name, type, minutes, what, why, steps[], stop, light]
+const LIB=[
+ ['limit','Limit boulders','hard','75 to 100','Short problems (3 to 6 moves) at or just above your hardest grade.','Builds maximum strength and teaches your body to recruit everything it has. The core of strength training on the wall.',['Warm up 20 to 25 minutes: easy problems, then a few at moderate grades, then 1 or 2 near your limit.','Pick 3 or 4 problems at your limit. Give each 3 to 5 good tries.','Rest 3 to 4 minutes between tries. Work hard moves on their own, then link them.','Finish with 10 minutes of easy climbing and forearm stretches.'],'A move you did earlier now fails, your pull loses its snap, or you catch yourself thinking "one more go".','move'],
+ ['limit2','Limit session 2','hard','45 to 60','A shorter second limit session on a different wall angle from the first.','More strength stimulus without doubling the fatigue. A new angle spreads stress across different tissues.',['Warm up 20 minutes.','2 or 3 limit problems on a different angle than your first limit day, 3 to 4 tries each.','Rest 3 to 4 minutes between tries.','Stretch and leave.'],'As soon as quality drops. This one is optional; skip it if you feel flat.','move'],
+ ['move','Movement practice','skill','60 to 90','Problems at or below your flash grade, climbed with one technique focus from the Technique tab.','Technique sticks best when you are fresh and not fighting the holds. This is where footwork, hips and body position improve.',['Warm up 15 minutes.','Choose one technique, like leg drive, flagging or silent feet.','Climb 8 to 12 problems, each 2 or 3 times, trying to make every repeat smoother and quieter.','Film one problem and compare it with your next go.','Stretch.'],'You get tired enough that moves turn sloppy. Practising sloppy movement teaches sloppy movement.','easymile'],
+ ['tech','Technique session','skill','60 to 90','Movement practice on a different wall angle from your other skill day.','Beginners gain more from movement than from extra strength work.',['Warm up 15 minutes.','Pick a wall angle you climb less often and one technique that suits it (see the Technique tab).','8 to 12 problems at flash grade, repeated until smooth.','Stretch.'],'When moves get sloppy.','easymile'],
+ ['hangs','Max hangs + pulls','hard','45 to 60','Short, heavy hangs on a 20 mm edge, then weighted pull-ups.','The most direct way to raise finger strength for intermediate and advanced climbers.',['Warm up 15 minutes of climbing, then 3 build-up hangs at body weight.','5 or 6 hangs of 7 to 10 s, half crimp. Use added weight so you could hold 2 or 3 s longer. Rest 3 minutes.','3 or 4 sets of 3 to 5 weighted pull-ups, 3 minutes rest.','Finish with push-ups and wrist work.'],'Hang time drops by a second or more, or any finger pain. Beginners skip this and climb instead.','antag'],
+ ['wallstr','Strength on the wall','hard','60 to 75','Hard problems on small holds and steep wall, plus pull-up progressions. The beginner swap for hangboarding.','Builds finger and pulling strength on real holds while tendons catch up.',['Warm up 20 minutes.','4 to 6 problems at your max grade with small holds or steep angles, 3 to 4 tries each, 3 minutes rest.','3 sets of 3 to 6 pull-ups (or slow negatives).'],'When pulls get slow or grip fades.','move'],
+ ['antag','Antagonists + easy climbing','recovery','40 to 60','Pushing and shoulder exercises that balance out all the pulling, plus easy climbing.','Keeps shoulders and elbows healthy, and the easy climbing helps recovery.',['20 to 30 minutes of easy climbing, well below your max.','3 sets each: push-ups, reverse wrist curls, band external rotations, light shoulder press.','Stretches from the Technique tab.'],'Never push this hard. It should leave you fresher.','restskin'],
+ ['power','Power boulders','hard','75 to 90','Problems of 6 to 12 moves, 1 or 2 grades below your max, with powerful moves, plus linking sections together.','Turns raw strength into moves you can do over and over: snap, flow and speed.',['Warm up 20 minutes.','4 to 6 power problems, 3 or 4 attempts each, 3 minutes rest.','Link two sections or two problems together.'],'Moves lose their snap or you start to slow down between holds.','move'],
+ ['coord','Coordination drills','skill','45 to 75','Dynamic moves on easier problems: deadpoints, run-and-jumps, double clutches, swings you have to catch.','Teaches timing and catching, which steeper and harder problems demand.',['Warm up 20 minutes, including a few small jumps.','6 to 10 dynamic drills at flash grade, 3 tries each, full rest.','Film one and check your hips.'],'The catch slows or landings get sloppy.','move'],
+ ['maint','Maintenance strength','hard','30 to 40','A short version of your strength work: 3 or 4 max hangs, or 2 or 3 limit problems.','Keeps the strength you built while your focus moves to power or the trip.',['Warm up 15 minutes.','3 or 4 max hangs, or 2 or 3 limit problems, full rest.','Leave it there.'],'Stop well before tired. Less is the point.','antag'],
+ ['smallhold','Small-hold problems','hard','30 to 45','A few hard problems on small holds. The beginner version of maintenance strength.','Keeps finger strength ticking over without a hangboard.',['Warm up 15 minutes.','3 or 4 hard problems on small holds, 3 tries each.'],'Grip fades or skin gets thin.','move'],
+ ['pe44','4×4 circuits','hard','45 to 60','Four problems about 3 or 4 grades below your max, climbed back to back as one round, four rounds.','Builds power endurance: staying strong through many hard moves in a row.',['Warm up 20 minutes.','Pick 4 problems. Climb all 4 with no rest: that is one round.','Rest as long as the round took. Do 4 rounds.'],'Footwork gets sloppy or you fall off moves you usually do cleanly.','easymile'],
+ ['linkeasy','Easy linkups','skill','40 to 60','3 or 4 easy problems climbed back to back. The beginner version of 4×4s.','Builds stamina while you practise moving smoothly when tired.',['Warm up 15 minutes.','3 or 4 easy problems with no rest between them. Rest 3 minutes. Do 3 rounds.'],'Moves turn sloppy.','easymile'],
+ ['replica','Replica session','hard','75 to 100','Problems that copy your trip: same wall angle, hold types and height.','Strength only counts if it transfers. This rehearses what you will meet on the trip.',['Warm up 20 minutes.','Pick or set 4 to 6 problems that match your goal style (see your plan).','Work them like projects: 3 to 5 tries each, full rest.'],'Quality drops or skin is getting thin. Save skin for the trip.','move'],
+ ['send','Send practice','hard','60 to 90','Full-effort attempts on 1 or 2 projects near your max, from the start, with real rest, just like trip days.','Practises performing: your warm-up routine, reading, and trying hard on demand.',['Warm up the way you will on the trip.','Read the problem and visualise it before each go.','Full attempts from the start, 4 to 5 minutes rest between them.'],'After 6 to 8 good attempts, or when quality drops.','tactics'],
+ ['tactics','Tactics + reading','skill','45 to 75','Reading problems before touching them, flash attempts, and climbing a little tired.','Saves energy and attempts on the trip, where every go counts.',['Warm up with your trip-day routine.','Read 6 to 8 new problems before touching them, then try to flash.','Climb 2 or 3 problems after you are a little tired.'],'When it stops being fun to think about.','easymile'],
+ ['easymile','Easy mileage','recovery','45 to 60','Lots of easy problems, 2 or 3 or more grades below your max, climbed smooth and quiet.','Adds movement practice and blood flow without fatigue.',['20 to 40 easy problems.','Focus on quiet feet and relaxed breathing.'],'Before you get pumped.','restskin'],
+ ['sharp','Short sharp session','hard','45 to 60','A full warm-up then 2 or 3 near-limit problems, during your taper.','Keeps you sharp while fatigue drains away before the trip.',['Full warm-up.','2 or 3 near-limit problems, 2 or 3 tries each.','Leave feeling strong.'],'The moment you feel strong. Leave something in the tank.','easymove'],
+ ['easymove','Easy movement + visualising','skill','30 to 45','Easy climbing plus visualising your goal problems.','Keeps movement fresh and builds confidence before the trip.',['30 minutes of easy climbing.','10 minutes visualising your goal problems move by move.','Stretch.'],'Never let it get hard.','restskin'],
+ ['restskin','Rest + skin care','recovery','15 to 20','No climbing, or very light movement. File calluses, moisturise, sleep and eat well.','Rest is when you adapt. Healthy skin decides trip days.',['File any calluses flat and moisturise.','Mobility and stretches from the Technique tab.','Sleep and eat well.'],'Nothing to stop.','restskin'],
+ ['easyrest','Easy or rest','recovery','0 to 45','An optional extra day: easy climbing only, or full rest if you feel tired.','More days on the wall only help when they stay easy.',['If you climb, keep everything 3 or more grades below your max.'],'Before any pump.','restskin']
+];
+const LIBK=Object.fromEntries(LIB.map(l=>[l[0],l]));
+const LIBBY={'Limit boulders':'limit','Movement practice':'move','Max hangs + pulls':'hangs','Strength on the wall':'wallstr','Antagonists + easy climbing':'antag','Limit session 2':'limit2','Technique session':'tech','Power boulders':'power','Coordination drills':'coord','Maintenance strength':'maint','Small-hold problems':'smallhold','Antagonists + mobility':'antag','4×4 circuits':'pe44','Easy linkups':'linkeasy','Replica session':'replica','Send practice':'send','Tactics + reading':'tactics','Easy mileage':'easymile','Short sharp session':'sharp','Easy movement':'easymove','Rest + skin care':'restskin','Easy or rest':'easyrest','Skill session':'move'};
+const libLink=(sh,label)=>{const k=LIBBY[sh];return k?`<button type="button" class="lib" data-lib="${k}">${esc(label||sh)}</button>`:esc(label||sh)};
+function renderLib(){
+  const grp=[['hard','Hard sessions','Demanding. Space them out with rest or skill days between.'],['skill','Skill sessions','Technique and coordination. Climb fresh, not tired.'],['recovery','Recovery sessions','Help you absorb the hard days. Never push these.']];
+  $('#libList').innerHTML=grp.map(([t,h,d])=>`<h3 style="margin-top:22px">${h}</h3><p class="note">${d}</p>`+LIB.filter(l=>l[2]===t).map(l=>`<details class="libc" id="lib-${l[0]}"><summary><b>${esc(l[1])}</b> <span class="note">${l[3]} min</span><div class="meta" style="margin:2px 0 0 18px">${esc(l[4])}</div></summary><p><b>Why:</b> ${esc(l[5])}</p><ol>${l[6].map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p><b>Stop when:</b> ${esc(l[7])}</p>${l[8]!==l[0]?`<p class="note">Feeling off? Swap to ${esc(LIBK[l[8]][1].toLowerCase())}.</p>`:''}</details>`).join('')).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-lib]');if(!b)return;const k=b.dataset.lib;location.hash='sessions';setTimeout(()=>{const el=document.getElementById('lib-'+k);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})}},60)});
+
+// adaptive current week
+const logsOn=d=>S.sessions.filter(x=>x.date===d);
+const typeName=t=>(TYPES.find(x=>x[0]===t)||[,t])[1];
+function adaptWeek(i){
+  const p=S.plan,ph=phases(p),ws=addD(monday(p.start),i*7),t=today();let acc=0,pk=ph[0][0],wip=1;
+  for(const[k,n]of ph){if(i<acc+n){pk=k;wip=i-acc+1;break}acc+=n}
+  const{ses,step}=weekSessions(pk,wip),sch=schedule(ses),cells=[],queue=[],call=todaysCall();
+  for(let d=0;d<7;d++){const date=addD(ws,d),s=sch[d]||null,lg=logsOn(date);let st={date,s,status:'',note:''};
+    if(date===p.date)st.trip=true;else if(date<p.start||date>p.date)st.out=true;
+    else if(lg.length){st.status=s?'done':'extra';st.note=(s?'Done: ':'Extra session: ')+lg.map(x=>typeName(x.type)).join(', ')+(date===t&&['home','stop','light'].includes(call.lvl)?'. Counted toward your plan.':'')}
+    else if(date<t){if(s){st.status='missed';st.note='Missed';if(s.req||s.dream)queue.push({s,from:date})}}
+    else if(date===t&&s&&call.lvl!=='none'&&call.lvl!=='go'){
+      if(call.lvl==='home'||call.lvl==='stop'){st.status='swapped';st.note='Rest today, from your check-in';if(s.t!=='recovery')queue.push({s,from:date});st.s=null}
+      else if(s.t==='hard'){const lk=LIBBY[s.sh],lt=LIBK[lk]?LIBK[LIBK[lk][8]]:null;st.status='swapped';st.note='Lighter today, from your check-in';if(s.req||s.dream)queue.push({s,from:date});st.s={n:lt?lt[4]:'Easy terrain, one technique focus.',sh:lt?lt[1]:'Movement practice',t:'skill',req:true}}}
+    else if(date>t&&s&&queue.length&&!s.req&&!s.dream){const q=queue.shift();st.s=q.s;st.status='moved';st.note=`Moved from ${WD[(pd(q.from).getDay()+6)%7]}`}
+    cells.push(st)}
+  return{pk,wip,step,ws,cells,dropped:queue.map(q=>q.s.sh)};
+}
+const SHORT={strength:[['Limit boulders'],['Movement practice'],['Max hangs + pulls','Strength on the wall'],['Antagonists + easy climbing'],['Limit session 2','Technique session']],
+ power:[['Power boulders'],['Coordination drills'],['Maintenance strength','Small-hold problems'],['Antagonists + mobility'],['4×4 circuits','Easy linkups']],
+ spec:[['Replica session'],['Send practice'],['Tactics + reading'],['Easy mileage'],['Maintenance strength','Small-hold problems']],
+ taper:[['Short sharp session'],['Easy movement'],['Rest + skin care']]};
+const STYLETAG={steep:'steep, crimpy terrain',slopers:'slopers and compression',vertical:'vertical, technical terrain',highball:'tall problems with committing top-outs',mixed:'a different wall angle each week'};
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const monday=s=>{const w=(pd(s).getDay()+6)%7;return addD(s,-w)};
+const planDays=p=>{const d=Array.isArray(p.wd)&&p.wd.length?p.wd:[[1],[1,5],[0,2,5],[0,2,4,5],[0,1,3,4,5]][Math.max(1,Math.min(5,+p.days||3))-1];return[...new Set(d)].sort((a,b)=>a-b)};
+const planBest=p=>{const d=planDays(p);return d.includes(+p.best)?+p.best:d[d.length-1]};
+function weekSessions(pk,wip){
+  const p=S.plan,ph=PH[pk],days=planDays(p).length,fc=focus(),beg=lvl()==='b';
+  const n=pk==='taper'?Math.min(days,3):Math.min(days,ph.s.length);
+  let ses=ph.s.slice(0,n).map((s,i)=>({n:(beg&&s[2]?s[2]:s[0]).replace(/\.?$/,'.'),sh:(beg&&SHORT[pk][i][1])||SHORT[pk][i][0],t:s[1],req:i<2}));
+  ses[0].dream=true;ses[0].n+=` On ${STYLETAG[p.style]||'your goal terrain'}.`;if(pk==='spec')ses[0].n+=' '+(STYLEDO[p.style]||'');
+  if(!fc.none&&pk!=='taper'){const used=new Set();fc.picks.forEach(k=>{const slot=ses.find(s=>!used.has(s)&&s.t===LIMSLOT[k])||ses.find(s=>!used.has(s)&&s.t!=='recovery')||ses.find(s=>!used.has(s));if(slot){used.add(slot);slot.n+=` Plus limiter work: ${nm(k).toLowerCase()}.`;slot.lim=nm(k)}})}
+  while(ses.length<days)ses.push({n:'Easy climbing or full rest, your choice.',sh:'Easy or rest',t:'recovery',req:false});
+  if(lowE){ses=ses.filter(s=>s.req);const h=ses.filter(s=>s.t==='hard');if(h.length>1){h[1].t='skill';h[1].n='Skill session instead: easy terrain, one technique focus.';h[1].sh='Skill session'}}
+  const step=(pk==='strength'||pk==='power')&&wip%4===0;
+  return{ses,step};
+}
+function schedule(ses){
+  const p=S.plan,days=planDays(p),best=planBest(p),out={},rest=ses.filter(s=>!s.dream);
+  const dream=ses.find(s=>s.dream);if(dream)out[best]=dream;
+  for(const d of days){if(out[d])continue;if(!rest.length)break;
+    const nb=(out[d-1]&&out[d-1].t==='hard')||(out[d+1]&&out[d+1].t==='hard');
+    let i=nb?rest.findIndex(s=>s.t!=='hard'):0;if(i<0)i=0;out[d]=rest.splice(i,1)[0];}
+  return out;
+}
+function dayCell(st,mini){
+  const{date,s}=st,isT=date===today();
+  const dn=`<div class="dn"><span>${WD[(pd(date).getDay()+6)%7]}${isT?' · today':''}</span><span class="num">${fmtS(date)}</span></div>`;
+  const note=st.note?`<div class="stn st-${st.status}">${esc(st.note)}</div>`:'';
+  if(st.trip)return`<div class="day trip">${dn}<b>Trip day</b></div>`;
+  if(st.out)return`<div class="day rest out">${dn}</div>`;
+  if(!s)return`<div class="day rest${st.status?' has':''}${isT?' istoday':''}">${dn}<span>Rest</span>${note}</div>`;
+  return`<div class="day ty-${s.t}${s.dream?' main':''}${isT?' istoday':''}${st.status==='missed'?' missed':''}">${dn}<b>${libLink(s.sh)}</b>${mini?'':`<div class="meta">${esc(s.n)}</div>`}<div><span class="tag t-${s.t}">${s.dream?'Main session':s.t[0].toUpperCase()+s.t.slice(1)}</span>${!mini&&!s.dream?` <span class="note">${s.req?'Key':'Optional'}</span>`:''}</div>${note}</div>`;
+}
+function weekHtml(i,mini){const w=adaptWeek(i);return{...w,html:`<div class="days${mini?' mini':''}">${w.cells.map(c=>dayCell(c,mini)).join('')}</div>`}}
+function todaysPlanned(){const info=planInfo();if(!info||info.out)return null;const w=adaptWeek(info.wk-1),c=w.cells[(pd(today()).getDay()+6)%7];return{s:c.s,st:c,step:w.step,dropped:w.dropped}}
+function sessionPlanHtml(){
+  const c=todaysCall(),ch=S.checks.find(x=>x.date===today());
+  if(!ch)return'<p class="note">Check in first. Your session is built from your answers and your trip plan.</p>';
+  if(c.lvl==='home'||c.lvl==='stop'){const tp=todaysPlanned();
+    return`<p><b>${c.lvl==='home'?'Go home.':'No climbing on the sore area today.'}</b> ${c.lvl==='home'?'Training drained only digs the hole deeper.':''}</p><ol><li>Eat a proper meal and drink water.</li><li>10 minutes of gentle stretches from the <a href="#technique">Technique tab</a>.</li><li>Get to bed early and check in again tomorrow.</li></ol>${tp&&tp.s===null&&tp.st.status==='swapped'?'<p class="note">Today\'s planned session moves to your next optional day this week if there is one.</p>':''}<p class="note">If you climb anyway, log it. It still counts toward your load and your trip week.</p>`}
+  const tp=todaysPlanned(),r=readiness(ch),pf=ch.finger>=3,ps=ch.shoulder>=3,lg=logsOn(today());
+  if(lg.length)return`<p><b>Logged today:</b> ${esc(lg.map(x=>typeName(x.type)).join(', '))}. It counts toward your load${tp?' and your trip week':''}. Rate how it landed tomorrow.</p>`;
+  let key,src;
+  if(tp&&tp.s){key=LIBBY[tp.s.sh];src='From your trip plan'}
+  else if(tp&&!tp.s){key=c.lvl==='go'?'easyrest':'restskin';src='Your plan has a rest day today'}
+  else{const fc=focus();key=c.lvl==='light'?'move':r>=70?(lvl()==='b'?'wallstr':'limit'):'move';src='No trip plan, so this fits your check-in'}
+  if(c.lvl==='light'&&LIBK[key]&&LIBK[key][2]==='hard')key=LIBK[key][8];
+  const L=LIBK[key]||LIBK.move,adj=[];
+  if(key==='easyrest'||key==='restskin'){}
+  else if(c.lvl==='go'&&r>=70)adj.push('You are fresh: do the session as written.');
+  else if(c.lvl==='go')adj.push(`Readiness ${r}: do about 20% fewer attempts or sets and keep the full rests.`);
+  else adj.push('Lighter version today: about half the usual volume, nothing at your max.');
+  if(pf)adj.push('Finger pain: big holds and open hand only. No small edges, crimps or hangboard.');
+  if(ps)adj.push('Shoulder or elbow pain: no big dynamic moves or steep, shoulder-heavy problems.');
+  if(tp&&tp.step)adj.push('Step-down week: 30 to 50% less volume than usual.');
+  return`<p class="note">${esc(src)}</p><h3 style="margin:4px 0 6px">${libLink(L[1])} <span class="note">${L[3]} min</span></h3><p>${esc(L[4])}</p><ul class="drills">${adj.map(a=>`<li><b>${esc(a)}</b></li>`).join('')}</ul>${warmupHtml(ctFor(L[0]),true)}<ol>${L[6].map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p><b>Stop when:</b> ${esc(L[7])}</p>`;
+}
+function focus(){
+  const L=lvl(),pr=PRIO[L],e=LIMS.map(l=>({k:l[0],r:S.lims[l[0]]||3})).sort((a,b)=>a.r-b.r||pr.indexOf(a.k)-pr.indexOf(b.k));
+  const min=e[0].r,low=e.filter(x=>x.r<3),tied=e.filter(x=>x.r===min);
+  let picks,why;
+  if(!low.length){picks=[e[0].k];why=`Nothing is rated below 3, so there's no clear weak spot. ${PRIOWHY[L]} Start with ${nm(picks[0])}.`}
+  else{picks=low.slice(0,2).map(x=>x.k);
+    if(tied.length>2)why=`${tied.length} qualities are tied at ${min}. ${PRIOWHY[L]} Work on the top two now and move to the rest in your next block.`;
+    else if(tied.length===2)why=`Two qualities are tied at ${min}, so you work on both: one in each of two sessions a week.`;
+    else if(picks.length===2)why=`${nm(picks[0])} is your lowest rating, so it leads. ${nm(picks[1])} is next and gets one session a week too.`;
+    else why=`${nm(picks[0])} is the only quality below 3.`}
+  return{picks,why,later:low.slice(2).map(x=>x.k),none:!low.length};
+}
+const nm=k=>{const n=LIMS.find(l=>l[0]===k)[1];return n};
+function drillHtml(k){const L=lvl(),list=DRILLS[k][L],sts=LIMSTR[k].map(id=>STR.find(s=>s[0]===id)).filter(Boolean);
+  return`<ul class="drills">${list.map(d=>`<li>${esc(d[0])} ${vid(d[1])}</li>`).join('')}</ul><p class="note" style="margin:8px 0 4px">Stretches that help</p><ul class="drills">${sts.map(s=>`<li><b>${esc(s[1])}.</b> ${esc(s[2])} ${vid(s[3])}</li>`).join('')}</ul>`}
+function levelChips(id){return`<div class="chips" role="group" aria-label="Your level" id="${id}">${LEVELS.map(l=>`<button type="button" data-lv="${l[0]}" aria-pressed="${lvl()===l[0]}">${l[1]} <span class="hint">${l[2]}</span></button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-lv]');if(!b)return;S.level=b.dataset.lv;persist();renderLims();renderTech();renderWarm();renderPlan();renderToday()});
+let dem='all';
+function renderTech(){
+  $('#techLevel').innerHTML=levelChips('lvT');
+  $('#demChips').innerHTML=DEM.map(d=>`<button type="button" data-dm="${d[0]}" aria-pressed="${dem===d[0]}">${d[1]}</button>`).join('');
+  const L=LVI[lvl()],list=TECH.filter(t=>(dem==='all'||t[2].includes(dem))&&LVI[t[1]]<=L+1).sort((a,b)=>LVI[a[1]]-LVI[b[1]]);
+  $('#techList').innerHTML=list.map(t=>{const lv=LVI[t[1]],tag=lv<L?'<span class="tag t-recovery">Foundation</span>':lv===L?'<span class="tag t-skill">Your level</span>':'<span class="tag t-hard">Next step</span>';
+    return`<div class="sess" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(t[0])}</b><div class="meta">${esc(t[3])}</div>${vid(t[4])}</div>${tag}</div>`}).join('')||'<p class="note">Nothing here at your level yet.</p>';
+}
+$('#demChips').addEventListener('click',e=>{const b=e.target.closest('button[data-dm]');if(!b)return;dem=b.dataset.dm;renderTech()});
+function renderPlan(){
+  const p=S.plan,dl=planDays(p);$('#pName').value=p.name||'';$('#pDate').value=p.date||'';$('#pStart').value=p.start||today();$('#pStyle').value=p.style||'steep';
+  $('#pWd').innerHTML=WD.map((d,i)=>`<button type="button" data-wd="${i}" aria-pressed="${dl.includes(i)}">${d}</button>`).join('');
+  $('#pBest').innerHTML=dl.map(i=>`<option value="${i}">${WD[i]}</option>`).join('');$('#pBest').value=planBest(p);
+  const info=planInfo();
+  if(!info){$('#timeline').innerHTML='<div style="flex:1;background:var(--panel);color:var(--mute)">Pick the date you want to perform and Chalkline lays the phases out backward from it.</div>';$('#tlNote').textContent='';$('#phaseName').textContent='';$('#phaseGoal').textContent='';$('#weekGrid').innerHTML='';$('#allWeeks').innerHTML='';$('#phaseWhy').innerHTML='<p class="note">Start with one question: when do you want to climb your best?</p>';$('#planTitle').textContent='Plan back from your trip';return}
+  $('#planTitle').textContent=p.name?`Plan for ${p.name}`:'Your plan';
+  const m0=monday(p.start);let acc=0;$('#timeline').innerHTML=info.ph.map(([k,n])=>{const st=addD(m0,acc*7);acc+=n;const now=k===info.cur&&!info.out;return`<div class="${now?'now':''}" style="flex:${n};background:${PH[k].col}"><b>${PH[k].name}</b>${n} wk${n>1?'s':''} · from ${fmtS(st)}${now?'<br>You are here':''}</div>`}).join('');
+  $('#tlNote').textContent=info.out==='before'?`Plan starts ${fmt(p.start)}.`:info.out==='after'?'This goal date has passed. Set your next one.':`Week ${info.wk} of ${info.total}. ${diff(today(),p.date)} days to go.`;
+  const cw=Math.min(Math.max(info.wk,1),info.total)-1,w=weekHtml(cw,false),ph=PH[w.pk];
+  $('#phaseName').textContent=`${info.out?'Week '+(cw+1):'This week'}: ${ph.name}, week ${w.wip}${w.step?' (step-down week)':''}`;
+  $('#phaseGoal').textContent=ph.goal+(w.step?' Step-down week: same sessions, 30 to 50% less volume, so your body catches up.':'')+(w.dropped.length&&!info.out?` Skipped this week with no optional day to move it to: ${w.dropped.join(', ').toLowerCase()}. Don't cram it in; your next week picks up as planned.`:'');
+  $('#weekGrid').innerHTML=w.html;
+  $('#allWeeks').innerHTML=Array.from({length:info.total},(_,i)=>{const x=weekHtml(i,true);return`<div class="wk${i===cw&&!info.out?' now':''}"><h3>Week ${i+1}: ${esc(PH[x.pk].name)}, week ${x.wip}${x.step?' · step-down':''} <span class="note">${fmtS(x.ws)} to ${fmtS(addD(x.ws,6))}</span></h3>${x.html}</div>`}).join('');
+  $('#phaseWhy').innerHTML=`<p>${esc(ph.why)}</p><p class="note">Put a rest or skill day between hard days. Each session ends when quality drops, not when a number is reached.</p>`;
+  $('#lowEnergy').setAttribute('aria-pressed',lowE);
+}
+const savePlan=wd=>{S.plan={name:$('#pName').value.trim(),date:$('#pDate').value,start:$('#pStart').value||today(),wd,days:wd.length,best:+$('#pBest').value,style:$('#pStyle').value};persist();renderPlan();renderToday()};
+$('#pWd').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;let wd=planDays(S.plan);const d=+b.dataset.wd;wd=wd.includes(d)?wd.filter(x=>x!==d):[...wd,d];if(!wd.length){toast('Keep at least one climbing day');return}savePlan(wd.sort((a,b)=>a-b))});
+$('#planForm').addEventListener('change',()=>savePlan(planDays(S.plan)));
+$('#planForm').addEventListener('submit',e=>e.preventDefault());
+$('#lowEnergy').addEventListener('click',()=>{lowE=!lowE;renderPlan()});
+
+// ---------- limiters ----------
+function renderLims(){
+  $('#limRates').innerHTML=LIMS.map(([k,n,d])=>`<div class="rate"><div><b id="lr-${k}">${n}</b><div class="note">${d}</div></div><div class="scale" role="group" aria-labelledby="lr-${k}">${[1,2,3,4,5].map(v=>`<button type="button" data-l="${k}" data-v="${v}" aria-pressed="${(S.lims[k]||3)===v}">${v}</button>`).join('')}</div></div>`).join('');
+  $('#limLevel').innerHTML=levelChips('lvL');
+  const fc=focus();
+  $('#limTitle').textContent=fc.none?'No clear limiter yet':fc.picks.length>1?`Focus: ${nm(fc.picks[0]).toLowerCase()} and ${nm(fc.picks[1]).toLowerCase()}`:`Your main limiter: ${nm(fc.picks[0]).toLowerCase()}`;
+  $('#limFocus').innerHTML=`<h3>${fc.none?'Suggested focus for the next 4 to 6 weeks':'Work on this for the next 4 to 6 weeks'}</h3><p class="note">${esc(fc.why)}</p>${fc.picks.map((k,i)=>`<h3 style="margin-top:14px">${fc.picks.length>1?(i?'Second focus: ':'First focus: '):''}${esc(nm(k))}</h3>${drillHtml(k)}`).join('')}${fc.later.length?`<p class="note" style="margin-top:10px">Next block: ${fc.later.map(k=>esc(nm(k).toLowerCase())).join(', ')}.</p>`:''}<p class="note" style="margin-top:10px">Your trip plan adds ${fc.none?'nothing yet':fc.picks.length>1?'each focus to its own session':'this to one session'} each week. Retest after 4 to 6 weeks, then rate again. Video links open a YouTube search for that exercise.</p>`;
+  const tests=[...S.tests].sort((a,b)=>a.date<b.date?1:-1);
+  $('#testRows').innerHTML=tests.length?tests.map(x=>`<tr><td>${esc(fmtS(x.date))}</td><td class="n">${x.bw&&x.hang!=null?Math.round((x.bw+x.hang)/x.bw*100)+'%':'—'}</td><td class="n">${x.pull??'—'}</td><td class="n">${x.rep??'—'}</td><td class="n"><button type="button" class="btn small ghost" data-t="${esc(x.id)}">Delete</button></td></tr>`).join(''):'<tr><td colspan="5" class="note">No tests yet.</td></tr>';
+}
+$('#limRates').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b)return;S.lims[b.dataset.l]=+b.dataset.v;persist();renderLims();renderPlan()});
+$('#tDate').value=today();
+$('#testForm').addEventListener('submit',e=>{e.preventDefault();const n=id=>$(id).value===''?null:+$(id).value;
+  S.tests.push({id:uid(),date:$('#tDate').value||today(),bw:n('#tBw'),hang:n('#tHang'),pull:n('#tPull'),rep:n('#tRep')});persist();renderLims();toast('Test saved')});
+$('#testRows').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tests=S.tests.filter(x=>x.id!==b.dataset.t);persist();renderLims()});
+
+// ---------- data tools ----------
+function renderData(){$('#sampleBanner').hidden=!S.sample;$('#dataWhere').textContent=mode==='db'?'Your log is saved to your Claude account, private to you, and follows you across devices where you are signed in.':'Your log is saved on this device only. Download a backup now and then, and use it to move your log to another device.'}
+$('#clearSample').addEventListener('click',()=>{S=blank();persist();resetLog();renderAll();toast('Fresh log started')});
+$('#loadSample').addEventListener('click',()=>{S=sample();persist();renderAll();toast('Sample data loaded')});
+$('#copyData').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Copied')}catch(e){$('#importBox').value=JSON.stringify(S);$('#importBox').closest('details').open=true;toast('Select and copy the text below')}});
+$('#importBtn').addEventListener('click',()=>{try{const d=JSON.parse($('#importBox').value);if(!d||!Array.isArray(d.sessions))throw 0;S=Object.assign(blank(),d);persist();renderAll();$('#importMsg').textContent='Imported.'}catch(e){$('#importMsg').textContent='That doesn\'t look like Chalkline data.'}});
+$('#dlData').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='chalkline-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
+$('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.sessions))throw 0;S=Object.assign(blank(),d);persist();renderAll();toast('Backup restored')}catch(err){toast('That file is not a Chalkline backup')}e.target.value=''});
+$('#wipeData').addEventListener('click',()=>{$('#wipeConfirm').hidden=false});
+$('#wipeNo').addEventListener('click',()=>{$('#wipeConfirm').hidden=true});
+$('#wipeYes').addEventListener('click',()=>{S=blank();persist();$('#wipeConfirm').hidden=true;resetLog();renderAll();toast('Everything deleted')});
+
+// ---------- routing ----------
+const VIEWS=['today','log','load','plan','limiters','technique','warmup','sessions','about'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'today';
+  VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v});
+  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='today')drawWall();if(v==='load')drawRatio()}
+window.addEventListener('hashchange',route);
+
+function renderAll(){renderToday();renderLog();renderLoad();renderPlan();renderLims();renderTech();renderWarm();renderLib();renderData();route()}
+const roW=new ResizeObserver(()=>drawWall());roW.observe($('#wallFig'));
+const roR=new ResizeObserver(()=>drawRatio());roR.observe($('#ratioSvg'));
+
+// ---------- boot ----------
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const loc=loadLocal();S=loc?Object.assign(blank(),loc):sample();
+resetLog();renderAll();setSave(loc?'Saved on this device':'Showing sample data');
+(async()=>{
+  try{
+    if(!window.claude||!window.claude.use){setSave('Saved on this device');return}
+    const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const id=u?await u.id():null;if(!d||!id){setSave('Saved on this device');renderData();return}
+    db=d;const ref=db.doc('data/users/'+id+'/chalkline');
+    const snap=await ref.get();docRef=ref;mode='db';
+    if(snap.exists){const data=snap.data();S=Object.assign(blank(),JSON.parse(JSON.stringify(data)));saveLocal();renderAll();setSave('Saved to your Claude account')}
+    else if(loc){await flush()}else{setSave('Sample data: log a session or clear it to start');renderData()}
+  }catch(e){docRef=null;mode='local';setSave('Saved on this device');renderData()}
+})();
+}
+</script>
+</body>
+</html>

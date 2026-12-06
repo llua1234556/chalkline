@@ -1,0 +1,15 @@
+{
+  "name": "Chalkline",
+  "short_name": "Chalkline",
+  "description": "Training log for boulderers: daily check-ins, ramp rate, trip planning and limiter work.",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#24272c",
+  "theme_color": "#24272c",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
