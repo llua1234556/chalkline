@@ -138,8 +138,18 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
+.askbtn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;min-height:48px;padding:0 18px;border-radius:99px;border:0;background:var(--wall);color:#fff;font:700 16px Inter,sans-serif;box-shadow:0 4px 14px #0004;cursor:pointer}
+.askp{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:21;width:min(420px,calc(100vw - 32px));height:min(560px,calc(100svh - 120px));background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #0005;display:flex;flex-direction:column}
+.askp[hidden]{display:none}
+.askh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}.askh .btn{margin-left:auto}
+.asklog{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:92%;padding:10px 12px;border-radius:12px;font-size:15px}.msg p{margin:0}
+.msg.me{align-self:flex-end;background:var(--wall);color:#fff}
+.msg.bot{align-self:flex-start;background:var(--panel)}
+.msg .sugg{margin-top:8px}.msg .sugg button{min-height:36px;font-size:13px;text-align:left}
+.askf{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}.askf input{flex:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:760px){.hero .wrap,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:240px}.save{margin-left:0;width:100%}}
 @media(max-width:600px){.bar{grid-template-columns:4.6em minmax(0,1fr) 4em}.tl{flex-direction:column}.tl div{flex:none!important}}
@@ -410,6 +420,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   </div></div>
 </section>
 </main>
+<button type="button" id="askBtn" class="askbtn" aria-controls="askPanel">Ask Chalkline</button>
+<div id="askPanel" class="askp" hidden role="dialog" aria-label="Ask Chalkline">
+  <div class="askh"><b>Ask Chalkline</b><span class="note">Answers come from the app's own guide</span><button type="button" id="askClose" class="btn small ghost" aria-label="Close">Close</button></div>
+  <div id="askLog" class="asklog" aria-live="polite"></div>
+  <form id="askForm" class="askf"><input id="askIn" placeholder="What is a replica session?" autocomplete="off" aria-label="Your question"><button class="btn" type="submit">Ask</button></form>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -1007,6 +1023,69 @@ $('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
 $('#wipeData').addEventListener('click',()=>{$('#wipeConfirm').hidden=false});
 $('#wipeNo').addEventListener('click',()=>{$('#wipeConfirm').hidden=true});
 $('#wipeYes').addEventListener('click',()=>{S=blank();persist();$('#wipeConfirm').hidden=true;resetLog();renderAll();toast('Everything deleted')});
+
+// ---------- Ask Chalkline: built-in help assistant ----------
+// Set AI_ENDPOINT to a server URL (for example a Cloudflare Worker that calls Claude) to switch to real AI answers.
+const AI_ENDPOINT='';
+const STOP=new Set('a an the is are was were be to of in on for and or what whats what\'s how do does did i my me you your it its this that with can should when why which who about at as by from if into not no so than then there these they we will would get got have has much many any some tell explain mean means meaning'.split(' '));
+const SYN={acwr:'ramp',ratio:'ramp',workload:'ramp',rpe:'effort',deload:'step',stepdown:'step',fingerboard:'hangboard',hangs:'hangboard',hang:'hangboard',tired:'drained',exhausted:'drained',fatigue:'drained',sore:'pain',hurt:'pain',injury:'pain',injured:'pain',tweak:'pain',stretching:'stretch',stretches:'stretch',warmup:'warm',warming:'warm',trip:'plan',goal:'plan',periodization:'phase',phases:'phase',weakness:'limiter',weak:'limiter',limiters:'limiter',grade:'level',beginner:'level',advanced:'level',intermediate:'level',backup:'backup',export:'backup',sync:'backup',install:'install',iphone:'install',download:'install',checkin:'check',readiness:'check',minutes:'minutes',duration:'minutes',time:'minutes'};
+const stem=w=>{w=SYN[w]||w;if(w.length>4)w=w.replace(/(ing|ed|es|s)$/,'');return SYN[w]||w};
+const toks=t=>String(t).toLowerCase().replace(/[^a-z0-9×\s]/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w)).map(stem);
+const KB=[];
+const kb=(title,keys,ans,link)=>KB.push({title,keys:toks(title+' '+keys),ans,link});
+kb('Ramp rate','ramp acwr acute chronic load ratio number zone spike range easing 0.8 1.3 1.5','Ramp rate compares your load in the last 7 days with your usual week (the 28-day total divided by 4). 0.8 to 1.3 is in range, 1.3 to 1.5 is ramping fast, above 1.5 is a spike, below 0.8 is easing off. It shows how fast training is changing; it can\'t predict injury. Your body outranks the number: pain, a poor check-in or a run of drained sessions always means back off.','load');
+kb('Session load','load minutes effort calculate score','Load = session minutes × session effort (0 to 10). A 90-minute session at effort 6 is a load of 540. Ramp rate is built from these numbers.','log');
+kb('Session minutes','minutes count time wall break rest','Count from your first warm-up climb to your last climb, including the rest between attempts. Leave out breaks over about 10 minutes and the cool-down. A 2-hour visit with a 20-minute snack break is about 100 minutes.','log');
+kb('Session effort','effort rpe rate hard scale','How hard the whole session felt, rated about 30 minutes after, not your hardest move. 1 to 2 very easy, 3 to 4 easy mileage, 5 to 6 moderate, 7 to 8 hard, 9 very hard, 10 the hardest session you can do.','log');
+kb('Why wait 21 days','21 days baseline wait faster sooner estimate ramp show','The ramp rate needs a baseline of what you\'re used to. To see it sooner, enter your usual week on the Ramp rate tab (sessions, minutes, effort), or log your past 3 to 4 weeks with their real dates.','load');
+kb('Daily check-in','check readiness sleep energy muscles motivation call today','Before you climb, rate sleep, energy, muscles and skin, motivation, and finger and shoulder pain. Chalkline turns that into today\'s call (good to go, go lighter, train around pain, rest, or go home) and lays out today\'s session step by step.','today');
+kb('Go home when drained','drained go home empty wrecked','If energy is Empty, muscles are Wrecked, or readiness is very low, the call is to go home: eat, sleep, stretch gently, and check in tomorrow. If you climb anyway, log it; it still counts toward your load and your trip week.','today');
+kb('Pain','pain finger shoulder elbow injury hurt sharp swelling','Pain 5 or more out of 10 means rest that area. 3 or 4 means train around it: big holds and open hand only, no small edges or hangboard. Sharp pain, swelling, a pop, or pain lasting more than a few days needs a clinician. Chalkline is not medical advice.','today');
+kb('Session outcomes','outcome sharper steady flat drained hurt rate last session','Rate each session the next day: Sharper (came back better), Steady, Flat (trained tired), Drained (dug a recovery hole), Hurt. Two or more Flat or worse in a row turns today\'s call to go lighter.','today');
+kb('Trip plan','plan trip date phase week calendar build','Pick the date you want to perform, the days you climb and your best day. Chalkline counts back from the trip: build strength, power and linking, match the goal, then taper. Each week is laid out Monday to Sunday, with the main session on your best day.','plan');
+kb('Phases','phase strength power match goal taper perform','Build strength (low volume, max effort), Power and linking (turn strength into movement), Match the goal (train on terrain like your trip), Taper and perform (fewer sessions, arrive fresh).','plan');
+kb('Main session','main session dream best day style','The main session is the most important session of the week. It lands on your best day and is set up for the style of your goal climbs.','plan');
+kb('Step-down week','step down deload lighter week','Every 4th week of the strength and power phases is a step-down week: the same sessions at 30 to 50% less volume, so your body catches up.','plan');
+kb('Low-energy week','low energy busy week optional','Low-energy week drops the optional sessions and turns one hard day into a skill day. Use it when life gets busy.','plan');
+kb('Missed sessions','missed skip moved reshuffle adapt','If you miss a key session, or your check-in cancels one, it moves to a later optional day that week. If there is none, skip it rather than cram it in. Logged sessions show as Done.','plan');
+kb('Limiters','limiter weakness focus rate quality tied','Rate seven qualities from 1 (holds you back most) to 5. Your lowest one or two become your focus, with drills and stretches, and the trip plan adds them to sessions each week. Ties are broken by what matters most at your level.','limiters');
+kb('Level','level beginner intermediate advanced grade v0 v3 v4 v6 v7 v10','Beginner is V0 to V3, intermediate V4 to V6, advanced V7 to V10+. Your level changes drills, warm-ups, tie-breaking and the plan; beginners get climbing-based strength instead of hangboarding.','limiters');
+kb('Hangboard for beginners','hangboard beginner start when','Most coaches wait until you climb around V4 and have a year or more of steady climbing before hangboarding. Until then, climbing on small holds builds finger strength more safely.','limiters');
+kb('Benchmark tests','test benchmark max hang pull ups repeaters retest','Retest every 4 to 6 weeks: max 10 s hang on a 20 mm edge (added weight), max pull-ups, and 7 s on : 3 s off repeats to failure. Track your own trend.','limiters');
+kb('Warm-up','warm dynamic before climbing pulse','Before climbing: a pulse raiser, dynamic moves (no long holds), then a ramp on the wall. The Warm-up tab builds one for your level and today\'s type of climbing.','warmup');
+kb('Stretches after','stretch static after cool down','After the session: hold static stretches 30 to 60 s, gently. Fingers and forearms, shoulders and back, hips and legs. Also good on rest days.','warmup');
+kb('Technique','technique move leg drive flag drop knee heel hook','The Technique tab lists 26 techniques by what the problem demands (slab, vertical, overhang, roof, crimpy, slopers, dynamic, top-outs), marked by level, each with a video link.','technique');
+kb('Finger-heavy sessions','finger tag edges crimp tendon','Tag small edges, closed crimp, steep board, max hangs, pockets or campus when they were a real part of the session. Minutes × effort can\'t see tendon stress, so these are counted separately, and back-to-back crimp-heavy days are flagged.','load');
+kb('Your data','data save privacy backup device sync restore','Your log stays on your device. Use Download backup on How it works to keep a copy or move to another device, and Restore from file to load it. Nothing is sent anywhere.','about');
+kb('Install','install app iphone mac windows home screen','iPhone: Safari, Share, Add to Home Screen. Mac: Safari File, Add to Dock, or Chrome\'s install icon. Windows: Edge or Chrome, install icon in the address bar.','about');
+kb('Sample data','sample clear start fresh demo','The app opens with five weeks of sample data. Tap "Clear it and start my own log" on the yellow banner when you\'re ready.','today');
+LIB.forEach(l=>kb(l[1],l[0]+' '+l[4]+' session',`${l[1]} (${l[3]} min): ${l[4]} Why: ${l[5]} How: ${l[6].join(' ')} Stop when: ${l[7]}`,'sessions'));
+TECH.forEach(t=>kb(t[0],t[2].join(' ')+' technique',`${t[0]}: ${t[3]}`,'technique'));
+[...DYN,...POST].forEach(d=>kb(d[2],d[1]+' stretch warm',`${d[2]}: ${d[3]}`,'warmup'));
+LIMS.forEach(l=>kb('Improve '+l[1].toLowerCase(),l[0]+' '+l[2]+' improve train drill',`${l[1]}: ${l[2]}. At your level: ${DRILLS[l[0]][lvl()].map(d=>d[0]).join(' ')}`,'limiters'));
+function live(q){const t=toks(q).join(' ');
+  if(/\b(my|today|now|current)\b/.test(q.toLowerCase())){
+    if(/ramp/.test(t)){const r=ratioAt(today());return r.ready?`Your ramp rate today is ${r.ratio.toFixed(2)}: ${zone(r.ratio)[0].toLowerCase()}. This week ${Math.round(r.acute)} against a usual week of ${Math.round(r.chronic)}.`:`Your baseline is still building: day ${r.days} of 21. Enter your usual week on the Ramp rate tab to see it now.`}
+    if(/limiter|focus/.test(t)){const f=focus();return f.none?'No quality is rated below 3, so there is no clear limiter yet.':`Your focus: ${f.picks.map(k=>nm(k).toLowerCase()).join(' and ')}. ${f.why}`}
+    if(/today|session|should|check|plan/.test(t)||/today/.test(q.toLowerCase())){const c=todaysCall(),tp=todaysPlanned();return`${c.call}. ${c.why.join(' ')}${tp&&tp.s?` Planned today: ${tp.s.sh}.`:''}`}
+  }return null}
+function answer(q){
+  const L=live(q);if(L)return{a:L,rel:[]};
+  const qt=toks(q);if(!qt.length)return{a:'Ask me about anything in Chalkline: ramp rate, check-ins, sessions, the trip plan, limiters, techniques or warm-ups.',rel:[]};
+  const sc=KB.map(e=>{let s=0;const tt=toks(e.title);qt.forEach(w=>{if(tt.includes(w))s+=3;else if(e.keys.includes(w))s+=1.5;else if(w.length>3&&e.keys.some(k=>k.startsWith(w)||w.startsWith(k)))s+=.7});return{e,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+  if(!sc.length||sc[0].s<2.5)return{a:'I can only help with Chalkline and the training ideas in it. Try asking about ramp rate, the check-in, a session type, the trip plan, limiters, a technique or a stretch.',rel:['What is ramp rate?','What are limit boulders?','How does the trip plan work?']};
+  return{a:sc[0].e.ans,link:sc[0].e.link,rel:sc.slice(1,4).map(x=>x.e.title)};
+}
+async function aiAnswer(q){try{const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,level:lvl(),today:todaysCall().call})});const j=await r.json();return{a:String(j.answer||''),rel:[]}}catch(e){return answer(q)}}
+const askLog=$('#askLog');
+function addMsg(who,text,extra){const d=document.createElement('div');d.className='msg '+who;const p=document.createElement('p');p.textContent=text;d.appendChild(p);if(extra)d.insertAdjacentHTML('beforeend',extra);askLog.appendChild(d);askLog.scrollTop=askLog.scrollHeight}
+async function ask(q){q=q.trim();if(!q)return;addMsg('me',q);const r=AI_ENDPOINT?await aiAnswer(q):answer(q);
+  const ex=(r.link?`<a class="vid" href="#${r.link}" data-close>Open ${esc(({today:'Today',log:'Log a session',load:'Ramp rate',plan:'Trip plan',limiters:'Limiters',technique:'Technique',warmup:'Warm-up',sessions:'Session guide',about:'How it works'})[r.link]||'')}</a>`:'')+(r.rel&&r.rel.length?`<div class="chips sugg">${r.rel.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'');
+  addMsg('bot',r.a,ex)}
+$('#askForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#askIn').value;$('#askIn').value='';ask(v)});
+$('#askPanel').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q);if(e.target.closest('[data-close]'))$('#askPanel').hidden=true});
+$('#askBtn').addEventListener('click',()=>{const p=$('#askPanel');p.hidden=!p.hidden;if(!p.hidden){if(!askLog.children.length)addMsg('bot','Hi, I can explain anything in Chalkline: what a session means, how the ramp rate works, how to use the trip plan, or what to do today.','<div class="chips sugg"><button type="button" data-q="What should I do today?">What should I do today?</button><button type="button" data-q="What is ramp rate?">What is ramp rate?</button><button type="button" data-q="What are coordination drills?">What are coordination drills?</button></div>');$('#askIn').focus()}});
+$('#askClose').addEventListener('click',()=>{$('#askPanel').hidden=true});
 
 // ---------- routing ----------
 const VIEWS=['today','log','load','plan','limiters','technique','warmup','sessions','about'];
