@@ -192,7 +192,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     </div>
   </div></div>
   <div class="band"><div class="wrap grid2">
-    <form class="card" id="checkForm">
+    <form class="card" id="checkForm" novalidate>
       <h3>Daily check-in</h3>
       <p class="note">Before you climb. Takes about 20 seconds.</p>
       <div id="checkScales"></div>
@@ -221,7 +221,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <!-- LOG -->
 <section id="v-log" hidden>
   <div class="band"><div class="wrap grid2">
-    <form class="card" id="logForm">
+    <form class="card" id="logForm" novalidate>
       <h2 id="logTitle">Log a session</h2>
       <div class="row">
         <div><label for="lDate">Date</label><input id="lDate" type="date" required></div>
@@ -264,7 +264,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div class="kpis" id="loadKpis"></div>
     <details class="card" id="baseBox" style="margin-bottom:12px"><summary>Get your ramp rate now: enter your usual week before you started logging</summary>
       <p class="note">Chalkline fills the days before your first log with this estimate, so the ratio shows from your first session. Your real logs replace it day by day, and after 28 days it's gone. Be honest: overestimating hides a real spike.</p>
-      <form class="row" id="baseForm">
+      <form class="row" id="baseForm" novalidate>
         <div><label for="bSess">Sessions per week</label><input id="bSess" type="number" min="0" max="14" inputmode="numeric"></div>
         <div><label for="bMin">Typical session minutes</label><input id="bMin" type="number" min="0" max="600" inputmode="numeric"></div>
         <div><label for="bRpe">Typical effort, 0 to 10</label><input id="bRpe" type="number" min="0" max="10" step="0.5" inputmode="decimal"></div>
@@ -493,7 +493,7 @@ const fmt=s=>pd(s).toLocaleDateString(undefined,{weekday:'short',day:'numeric',m
 const fmtS=s=>pd(s).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 const uid=()=>Math.random().toString(36).slice(2,10);
 const toastEl=$('#toast');let tt;
-const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2000)};
+const toast=m=>{if(demo&&/(saved|updated)$/i.test(m))m+=' (sample data, not kept)';toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2000)};
 // Undo: snapshot the log before a change, offer Undo for 10 seconds.
 let undoSnap=null,undoT;
 function undoable(msg,fn){undoSnap={s:JSON.stringify(S),demo};fn();toastEl.classList.remove('on');$('#undoMsg').textContent=msg;$('#undoBar').hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{$('#undoBar').hidden=true;undoSnap=null},10000)}
@@ -752,7 +752,7 @@ function renderToday(){
 $('#checkScales').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('#checkForm').addEventListener('submit',e=>{e.preventDefault();const c={date:today()};
   for(const[k]of CHECK){const b=document.querySelector(`button[data-k="${k}"][aria-pressed=true]`);c[k]=b?+b.dataset.v:3}
-  c.finger=Math.max(0,Math.min(10,+$('#cFinger').value||0));c.shoulder=Math.max(0,Math.min(10,+$('#cShoulder').value||0));
+  c.finger=Math.round(Math.max(0,Math.min(10,+String($('#cFinger').value).replace(',','.')||0)));c.shoulder=Math.round(Math.max(0,Math.min(10,+String($('#cShoulder').value).replace(',','.')||0)));
   S.checks=S.checks.filter(x=>x.date!==c.date);S.checks.push(c);S.checks=S.checks.slice(-400);persist();renderToday();renderPlan();renderLoad();toast('Check-in saved')});
 $('#outcomeBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;const last=sorted().find(x=>x.date<=today());if(!last)return;
   last.outcome=last.outcome===b.dataset.o?null:b.dataset.o;persist();renderToday();renderLog();renderPlan()});
