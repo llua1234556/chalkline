@@ -621,9 +621,9 @@ const setSave=t=>{$('#saveState').textContent=t};
 async function flush(){
   if(!docRef)return;
   if(writing){again=true;return}
-  writing=true;
+  writing=true;saveT=null;
   try{await docRef.set(JSON.parse(JSON.stringify(mine())));setSave(saveLabel)}
-  catch(e){setSave(e&&e.code==='quota_exceeded'?'Account storage full; saved in this browser':'Saved on this device')}
+  catch(e){setSave(e&&e.code==='quota_exceeded'?'Account storage full; saved in this browser':docRef&&docRef.watch?'Not synced ('+(e&&e.code||'no connection')+'); saved on this device':'Saved on this device')}
   writing=false;if(again){again=false;flush()}
 }
 // Cloud sync hook used by account sign-in: ref = {get():{exists,data()}, set(obj)}
@@ -642,9 +642,16 @@ async function attachCloud(ref,label){
     saveLocal();resetLog();renderAll();await flush();
   }else if(hasData(here)){await flush()}
   else{setSave(label);renderData()}
+  // live updates: changes made on another device appear here without a reload
+  if(ref.watch){if(unwatch)unwatch();unwatch=ref.watch(data=>{
+    if(!data||docRef!==ref||saveT||writing)return;
+    const d=Object.assign(blank(),data);if(d.sample)return;
+    if(JSON.stringify(d)===JSON.stringify(mine()))return;
+    if(demo)real=d;else S=d;saveLocal();renderAll();setSave(label);toast('Updated from your other device')},e=>setSave('Not synced ('+(e&&e.code||'error')+'); saved on this device'))}
 }
-function detachCloud(){docRef=null;mode='local';saveLabel='Saved to your Claude account';setSave('Saved on this device');renderData()}
-window.chalkline={attachCloud,detachCloud,toast:m=>toast(m)};
+let unwatch=null;
+function detachCloud(){if(unwatch){unwatch();unwatch=null}docRef=null;mode='local';saveLabel='Saved to your Claude account';setSave('Saved on this device');renderData()}
+window.chalkline={attachCloud,detachCloud,toast:m=>toast(m),setSave:t=>setSave(t)};
 function persist(){if(demo)return;saveLocal();if(docRef){setSave('Saving…');clearTimeout(saveT);saveT=setTimeout(flush,600)}}
 
 // ---------- sample data ----------
@@ -1283,7 +1290,8 @@ async function realAdapter(cfg){
     signOut:()=>A.signOut(auth),
     ref:uid=>{const d=F.doc(fs,'users',uid);return{
       get:async()=>{const x=await F.getDoc(d);return{exists:x.exists()&&!!x.data().json,data:()=>JSON.parse(x.data().json)}},
-      set:o=>F.setDoc(d,{json:JSON.stringify(o),updated:F.serverTimestamp()})}}
+      set:o=>F.setDoc(d,{json:JSON.stringify(o),updated:F.serverTimestamp()}),
+      watch:(cb,err)=>F.onSnapshot(d,x=>{if(x.metadata.hasPendingWrites)return;cb(x.exists()&&x.data().json?JSON.parse(x.data().json):null)},err)}}
   };
 }
 const MSG={'auth/invalid-credential':'That email and password don\'t match an account.','auth/wrong-password':'That email and password don\'t match an account.','auth/user-not-found':'No account uses that email yet. Tap Create account.','auth/email-already-in-use':'An account already uses that email. Tap Sign in instead.','auth/weak-password':'Use a password of at least 6 characters.','auth/invalid-email':'That email address doesn\'t look right.','auth/popup-closed-by-user':'Google sign-in was closed before it finished.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups or use email.','auth/network-request-failed':'No connection. Try again when you\'re online.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/operation-not-allowed':'This sign-in method is switched off in the app\'s settings.','auth/configuration-not-found':'Accounts aren\'t set up for this app yet.','auth/unauthorized-domain':'Sign-in isn\'t allowed on this web address yet.'};
@@ -1307,7 +1315,7 @@ const say=e=>{$('#acctErr').textContent=e?(MSG[e.code]||('Something went wrong (
   $('#acctOutBtn').onclick=()=>run(()=>fb.signOut(),'Signed out. Your log stays on this device.');
   fb.onAuth(async u=>{
     user=u;show();if(dlg.open)dlg.close();
-    if(u){try{await CL.attachCloud(fb.ref(u.uid),'Saved to your account')}catch(e){CL.detachCloud();CL.toast('Signed in, but your account storage isn\'t reachable. Saving on this device for now.')}}
+    if(u){try{await CL.attachCloud(fb.ref(u.uid),'Synced to '+(u.email||'your account'))}catch(e){CL.detachCloud();CL.setSave('Not synced ('+(e&&e.code||'no connection')+'); saved on this device');CL.toast('Signed in, but your account storage isn\'t reachable. Saving on this device for now.')}}
     else CL.detachCloud();
   });
 })();
