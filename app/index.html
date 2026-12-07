@@ -805,7 +805,7 @@ function renderLoad(){
   }
   const b=S.base||{};$('#bSess').value=b.sess??'';$('#bMin').value=b.min??'';$('#bRpe').value=b.rpe??'';
   $('#baseBox').hidden=r.days>=28&&!!firstDate();
-  $('#baseNote').textContent=baseWeek()?`Using an estimated usual week of ${Math.round(baseWeek())} load.`:'';
+  basePreview();
   // weekly bars
   const weeks=[];for(let i=7;i>=0;i--){const end=addD(t,-7*i),start=addD(end,-6);weeks.push({start,end,v:sumRange(start,end),f:S.sessions.filter(x=>x.date>=start&&x.date<=end&&x.finger&&x.finger.length).length})}
   const mx=Math.max(1,...weeks.map(w=>w.v)),mf=Math.max(3,...weeks.map(w=>w.f));
@@ -840,6 +840,20 @@ function phases(p){
 function planInfo(){const p=S.plan,ph=phases(p);if(!ph)return null;const total=ph.reduce((a,b)=>a+b[1],0),wk=Math.floor(diff(monday(p.start),today())/7)+1;
   if(wk<1||wk>total)return{ph,total,wk,cur:wk<1?ph[0][0]:'taper',out:wk<1?'before':'after'};let acc=0,cur=ph[0][0];for(const[k,n]of ph){if(wk<=acc+n){cur=k;break}acc+=n}return{ph,total,wk,cur}}
 let lowE=false;
+// Live preview: what the ramp rate reads today with the numbers typed in the estimate box.
+function basePreview(){
+  const v=id=>Math.max(0,+String($(id).value).replace(',','.')||0),b={sess:v('#bSess'),min:v('#bMin'),rpe:Math.min(10,v('#bRpe'))};
+  const wk=b.sess*b.min*b.rpe,saved=JSON.stringify(S.base||{})===JSON.stringify(b);
+  if(!wk){$('#baseNote').innerHTML=baseWeek()?`Using an estimated usual week of <b class="num">${Math.round(baseWeek())}</b> load.`:'Fill in all three boxes to see your weekly load and ramp rate.';return}
+  const keep=S.base;S.base=b;const r=ratioAt(today()),f=firstDate();S.base=keep;
+  const ratio=Math.round((f&&r.ready&&r.ratio!=null?r.ratio:1)*100)/100,z=zone(ratio);
+  const wkLog=sumRange(addD(today(),-6),today());
+  $('#baseNote').innerHTML=`Usual week: ${b.sess} × ${b.min} min × effort ${b.rpe} = <b class="num">${Math.round(wk)}</b> load. `+
+    `Ramp rate today${saved?'':' with this estimate'}: <b class="num" style="color:${z[1]}">${ratio.toFixed(2)}</b>, <b>${esc(z[0].toLowerCase())}</b>. `+
+    (f?`Your last 7 days count as ${Math.round(r.ready?r.acute:wkLog)} load${r.est?' (your logs, plus the estimate for days before your first log)':''}.`:'With no sessions logged yet it reads 1.00; each session you log moves it.')+
+    (saved?'':' Tap "Use this estimate" to keep it.');
+}
+$('#baseForm').addEventListener('input',basePreview);
 $('#baseForm').addEventListener('submit',e=>{e.preventDefault();const n=id=>Math.max(0,+$(id).value||0);S.base={sess:n('#bSess'),min:n('#bMin'),rpe:Math.min(10,n('#bRpe'))};persist();renderAll();toast(baseWeek()?'Estimate saved':'Estimate cleared')});
 // pre-climb dynamic moves: [id, category, name, how, video search]
 const WCAT={pulse:'Get warm',spine:'Back and spine',shoulders:'Shoulders',fingers:'Fingers and wrists',hips:'Hips and legs'};
