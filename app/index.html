@@ -126,6 +126,7 @@ textarea{min-height:80px;resize:vertical}
 .day .meta{font-size:13px}
 .day.rest{background:var(--panel);color:var(--mute)}
 .day.out{opacity:.4}
+.gOnly[hidden]{display:none}
 .day.trip{background:var(--ok);color:#fff;border-color:var(--ok)}.day.trip .dn{color:#fff}
 .ty-hard{border-left-color:var(--acc)}.ty-skill{border-left-color:var(--ok)}.ty-recovery{border-left-color:var(--low)}
 .day.main{box-shadow:inset 0 0 0 2px var(--acc)}
@@ -148,9 +149,8 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
-.askbtn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;min-height:48px;padding:0 18px;border-radius:99px;border:0;background:var(--wall);color:#fff;font:700 16px Inter,sans-serif;box-shadow:0 4px 14px #0004;cursor:pointer}
-.askp{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:21;width:min(420px,calc(100vw - 32px));height:min(560px,calc(100svh - 120px));background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #0005;display:flex;flex-direction:column}
-.askp[hidden]{display:none}
+
+.askp{border:1px solid var(--line);border-radius:16px;background:var(--bg);display:flex;flex-direction:column;height:min(620px,calc(100svh - 260px));min-height:360px;margin-top:12px}
 .askh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}.askh .btn{margin-left:auto}
 .asklog{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:92%;padding:10px 12px;border-radius:12px;font-size:15px}.msg p{margin:0}
@@ -170,10 +170,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <button type="button" class="demob" id="demoBtn">View sample data</button><button type="button" class="demob" id="acctBtn" hidden>Sign in</button><div class="save" id="saveState">Loading your log…</div>
   </div>
   <nav class="wrap" aria-label="Sections">
-    <a href="#today">Today</a><a href="#log">Log a session</a><a href="#load">Ramp rate</a><a href="#plan">Trip plan</a><a href="#limiters">Limiters</a><a href="#technique">Technique</a><a href="#warmup">Warm-up</a><a href="#sessions">Session guide</a><a href="#about">How it works</a>
+    <a href="#today">Today</a><a href="#log">Log a session</a><a href="#load">Ramp rate</a><a href="#plan">Goal plan</a><a href="#limiters">Limiters</a><a href="#technique">Technique</a><a href="#warmup">Warm-up</a><a href="#sessions">Session guide</a><a href="#ask">Ask Chalkline</a><a href="#about">How it works</a>
   </nav>
 </header>
-<div class="banner" id="sampleBanner" hidden><div class="wrap"><span><b>Sample data.</b> Five weeks of made-up sessions to show every screen working. Nothing you change here is saved, and your own log is safe.</span><button class="btn small ghost" id="clearSample" type="button">Back to my log</button></div></div>
+<div class="banner" id="sampleBanner" hidden><div class="wrap"><span><b>Sample data.</b> Five weeks of made-up sessions to show every screen working. Nothing you change here is saved. <span id="ownNote"></span></span><button class="btn small ghost" id="clearSample" type="button">Back to my log</button></div></div>
 
 <main>
 <!-- TODAY -->
@@ -292,15 +292,20 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <!-- PLAN -->
 <section id="v-plan" hidden>
   <div class="band"><div class="wrap">
-    <h2 id="planTitle">Plan back from your trip</h2>
+    <h2 id="planTitle">Plan back from your goal</h2>
+    <label id="pKindL">What are you training for?</label>
+    <div class="chips" id="pKind" role="group" aria-labelledby="pKindL"><button type="button" data-k="trip">A trip or date</button><button type="button" data-k="grade">A target grade</button></div>
     <form class="row" id="planForm" style="max-width:900px">
-      <div><label for="pName">Trip or goal</label><input id="pName" maxlength="60" placeholder="Spring bouldering trip"></div>
-      <div><label for="pDate">Date you want to perform</label><input id="pDate" type="date"></div>
+      <div class="gOnly"><label for="gNow">Hardest grade you climb now <span class="hint" id="gNowHint"></span></label><select id="gNow"></select></div>
+      <div class="gOnly"><label for="gTarget">Grade you want to send</label><select id="gTarget"></select></div>
+      <div><label for="pName" id="pNameL">Trip or goal</label><input id="pName" maxlength="60" placeholder="Spring bouldering trip"></div>
+      <div><label for="pDate" id="pDateL">Date you want to perform</label><input id="pDate" type="date"></div>
       <div><label for="pStart">Plan starts</label><input id="pStart" type="date"></div>
       <div><label for="pBest">Best day for your main session <span class="hint">most time and energy</span></label><select id="pBest"></select></div>
       <div><label for="pStyle">Style of the goal climbs</label><select id="pStyle"></select></div>
     </form>
     <label id="pWdL">Days you climb in a normal week</label><div class="chips" id="pWd" role="group" aria-labelledby="pWdL"></div>
+    <div class="okbox" id="goalBox" hidden></div>
     <div class="tl" id="timeline"></div>
     <p class="note" id="tlNote"></p>
     <div class="grid2" style="margin-top:18px">
@@ -318,7 +323,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       </div>
     </div>
     <div id="weekGrid" style="margin-top:18px"></div>
-    <h2 style="margin-top:36px">Every week to the trip</h2>
+    <h2 style="margin-top:36px" id="allWeeksH">Every week to the trip</h2>
     <p class="note">Your normal week repeated for each week of the plan, with the sessions changing as the phases change. The main session always lands on your best day; hard days are kept apart where your days allow.</p>
     <div id="allWeeks"></div>
   </div></div>
@@ -336,16 +341,21 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div>
       <div class="card" id="limFocus"></div>
       <h3 style="margin-top:22px">Benchmark tests</h3>
-      <p class="note">Retest every 4 to 6 weeks, same edge, same grip, warmed up. Track your own trend, not someone else's numbers.</p>
-      <form class="row" id="testForm">
+      <p class="note">Retest every 4 to 6 weeks, same edge, same grip, warmed up. Track your own trend, not someone else's numbers. Your plan marks the retest weeks.</p>
+      <label id="tUnitL">Weight unit</label><div class="chips" id="tUnit" role="group" aria-labelledby="tUnitL"><button type="button" data-u="kg">kg</button><button type="button" data-u="lb">lb</button></div>
+      <details><summary>How to do each test</summary><ul style="padding-left:18px;margin:8px 0 0">
+        <li><b>Max hang:</b> on a 20 mm edge, half crimp, hang for 10 seconds with the most weight you can hold. Write the weight you added, or a minus number if you used a pulley or band to take weight off.</li>
+        <li><b>Max pull-ups:</b> full range, from straight arms to chin over the bar, no kipping. Count the clean ones.</li>
+        <li><b>Repeaters (7 on : 3 off):</b> hang the same 20 mm edge for 7 seconds, let go and rest 3 seconds, then hang again. Keep going until you can't hold the full 7 seconds. Your score is how many full 7-second hangs you did. It measures finger endurance.</li></ul></details>
+      <form class="row" id="testForm" novalidate>
         <div><label for="tDate">Date</label><input id="tDate" type="date"></div>
-        <div><label for="tBw">Body weight <span class="hint">kg</span></label><input id="tBw" type="number" min="25" max="200" step="0.1" inputmode="decimal"></div>
-        <div><label for="tHang">Max hang 20 mm, 10 s <span class="hint">added kg, minus for assist</span></label><input id="tHang" type="number" step="0.5" min="-60" max="150" inputmode="decimal"></div>
-        <div><label for="tPull">Max pull-ups</label><input id="tPull" type="number" min="0" max="100" inputmode="numeric"></div>
-        <div><label for="tRep">7 on : 3 off repeats to failure <span class="hint">reps</span></label><input id="tRep" type="number" min="0" max="200" inputmode="numeric"></div>
+        <div><label for="tBw">Body weight <span class="hint u">kg</span></label><input id="tBw" type="number" step="any" inputmode="decimal"></div>
+        <div><label for="tHang">Max hang 20 mm, 10 s <span class="hint">added <span class="u">kg</span>, minus if assisted</span></label><input id="tHang" type="number" step="any" inputmode="decimal"></div>
+        <div><label for="tPull">Max pull-ups</label><input id="tPull" type="number" step="1" inputmode="numeric"></div>
+        <div><label for="tRep">Repeaters, 7 s on : 3 s off <span class="hint">full 7 s hangs before you let go</span></label><input id="tRep" type="number" step="1" inputmode="numeric"></div>
         <div style="align-self:end"><button class="btn" type="submit" style="width:100%;margin-top:12px">Add test</button></div>
       </form>
-      <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th class="n">Hang % BW</th><th class="n">Pull-ups</th><th class="n">Repeats</th><th></th></tr></thead><tbody id="testRows"></tbody></table></div>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th class="n">Body wt</th><th class="n">Hang % BW</th><th class="n">Pull-ups</th><th class="n">Repeaters</th><th></th></tr></thead><tbody id="testRows"></tbody></table></div>
     </div>
   </div></div>
 </section>
@@ -427,13 +437,20 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div id="wipeConfirm" class="warnbox" hidden>Delete every session, check-in, plan and test? <div class="actions"><button class="btn" type="button" id="wipeYes">Yes, delete</button><button class="btn ghost" type="button" id="wipeNo">Keep</button></div></div>
   </div></div>
 </section>
+
+<!-- ASK -->
+<section id="v-ask" hidden>
+  <div class="band"><div class="wrap" style="max-width:760px">
+    <h2>Ask Chalkline</h2>
+    <p class="note">Ask anything about the app or your training: what a session means, how the ramp rate works, how to plan for a grade. Answers come from the app's own guide.</p>
+    <div id="askPanel" class="askp">
+      <div id="askLog" class="asklog" aria-live="polite"></div>
+      <form id="askForm" class="askf"><input id="askIn" placeholder="What is a replica session?" autocomplete="off" aria-label="Your question"><button class="btn" type="submit">Ask</button></form>
+    </div>
+  </div></div>
+</section>
 </main>
-<button type="button" id="askBtn" class="askbtn" aria-controls="askPanel">Ask Chalkline</button>
-<div id="askPanel" class="askp" hidden role="dialog" aria-label="Ask Chalkline">
-  <div class="askh"><b>Ask Chalkline</b><span class="note">Answers come from the app's own guide</span><button type="button" id="askClose" class="btn small ghost" aria-label="Close">Close</button></div>
-  <div id="askLog" class="asklog" aria-live="polite"></div>
-  <form id="askForm" class="askf"><input id="askIn" placeholder="What is a replica session?" autocomplete="off" aria-label="Your question"><button class="btn" type="submit">Ask</button></form>
-</div>
+
 <dialog class="acct" id="acctDlg" aria-labelledby="acctTitle">
   <div id="acctOut">
     <h2 id="acctTitle">Sign in to sync</h2>
@@ -569,6 +586,18 @@ const PH={
  spec:{name:'Match the goal',col:'#c4482b',goal:'Train on terrain that copies your goal climbs, with full-effort, send-style attempts.',why:'Strength only counts if it transfers. This phase rehearses the exact styles, angles and holds you will meet on the trip.',s:[['Replica session: problems that copy the trip style','hard'],['Send practice: full attempts with real rest, like on a project','hard'],['Tactics: reading, warm-up routine, attempts under mild fatigue','skill'],['Easy mileage, mobility, skin care','recovery'],['Short maintenance strength','hard','A few hard problems on small holds']]},
  taper:{name:'Taper and perform',col:'#1f9e8a',goal:'Arrive fresh. Fewer sessions, more rest, short and sharp.',why:'Fitness doesn\'t vanish in two weeks, but fatigue does. Cut volume hard, keep a little intensity, protect skin and sleep.',s:[['Short sharp session: 2 or 3 near-limit problems, stop fresh','hard'],['Easy movement and visualising the goal climbs','skill'],['Rest, sleep, skin care, mobility','recovery']]}
 };
+// Goal-grade plans reuse the same phases; the last two are renamed for chasing a grade.
+const PHT={spec:{...PH.spec},taper:{...PH.taper}};
+const PHG={spec:{name:'Project the goal grade',goal:'Spend your hard sessions on problems at and just below your target grade, with full send attempts.',why:'Strength only counts if it turns into sends. This phase is about trying the grade you want: reading it, splitting it into sections, linking them and sending from the start.'},
+ taper:{name:'Send window',goal:'Fewer sessions, more rest. Try your goal-grade problems early in each session, fully warm and fresh.',why:'Fatigue hides your real level. Cutting volume for a week or two lets the strength you built show up on the wall, which is when sends happen.'}};
+function syncPH(){const g=S.plan&&S.plan.kind==='grade';['spec','taper'].forEach(k=>Object.assign(PH[k],g?PHG[k]:PHT[k]))}
+const GR=Array.from({length:13},(_,i)=>'V'+i);
+const gnum=t=>{const m=String(t||'').toUpperCase().match(/V\s*(\d{1,2})/);return m?+m[1]:null};
+// rough weeks of focused training per grade step, slower as grades rise
+const stepWeeks=g=>g<3?4:g<5?6:g<7?10:g<9?14:20;
+const gradeWeeks=(a,b)=>{let w=0;for(let g=a;g<b;g++)w+=stepWeeks(g);return Math.min(52,Math.max(4,w))};
+function bestRecent(days){let b=null;for(const x of S.sessions){if(diff(x.date,today())<=days&&x.date<=today()){const g=gnum(x.top);if(g!=null&&(b==null||g>b))b=g}}return b}
+
 const LIMSLOT={fingers:'skill',pull:'hard',pe:'hard',tension:'skill',feet:'skill',dynamic:'skill',head:'skill'};
 
 // ---------- state + storage ----------
@@ -588,7 +617,7 @@ async function flush(){
   writing=false;if(again){again=false;flush()}
 }
 // Cloud sync hook used by account sign-in: ref = {get():{exists,data()}, set(obj)}
-const hasData=x=>!!x&&!x.sample&&((x.sessions||[]).length||(x.checks||[]).length||(x.plan&&x.plan.date));
+const hasData=x=>!!x&&!x.sample&&!!((x.sessions||[]).length||(x.checks||[]).length||(x.tests||[]).length||(x.plan&&x.plan.date)||Object.keys(x.lims||{}).length);
 async function attachCloud(ref,label){
   saveLabel=label;setSave('Syncing…');
   const snap=await ref.get();docRef=ref;mode='db';
@@ -666,7 +695,7 @@ function todaysCall(){
   else if(readiness(c)<45){call='Go lighter: skill or recovery';lvl='light';why.push(`Readiness ${readiness(c)} out of 100. Cut volume and intensity by 30 to 50%.`)}
   else if(bad>=2){call='Go lighter: you\'re stacking tired sessions';lvl='light';why.push(`${bad} of your last ${rec.length} rated sessions were Flat or worse.`)}
   else if(r.ready&&r.ratio>1.5){call='Step down: load has spiked';lvl='light';why.push(`Ramp rate ${r.ratio.toFixed(2)}. Drop volume 30 to 50% for a few days.`)}
-  else{const pi=planInfo();call=pi&&!pi.out?'Good to go: continue with your trip plan':'Good to train as planned';lvl='go';why.push(`Readiness ${readiness(c)} out of 100.`);if(r.ready&&r.ratio>1.3)why.push(`Ramp rate ${r.ratio.toFixed(2)} is climbing fast: end the session the moment quality drops.`);why.push('Stop when moves get sloppy, grip fades, or you think "one more go".')}
+  else{const pi=planInfo();call=pi&&!pi.out?(S.plan.kind==='grade'?'Good to go: continue with your grade plan':'Good to go: continue with your trip plan'):'Good to train as planned';lvl='go';why.push(`Readiness ${readiness(c)} out of 100.`);if(r.ready&&r.ratio>1.3)why.push(`Ramp rate ${r.ratio.toFixed(2)} is climbing fast: end the session the moment quality drops.`);why.push('Stop when moves get sloppy, grip fades, or you think "one more go".')}
   if(c&&lvl!=='go'&&r.ready&&r.ratio!=null&&r.ratio<=1.3)why.push(`Ramp rate ${r.ratio.toFixed(2)} looks fine, but how you feel wins.`);
   return{call,lvl,why,r};
 }
@@ -705,7 +734,8 @@ function renderToday(){
   else{$('#lastSess').textContent='No sessions logged yet.';$('#outcomeBtns').innerHTML='';$('#outcomeNote').textContent=''}
   const pl=planInfo();
   const tp=pl&&!pl.out?todaysPlanned():null;
-  $('#todayPlan').innerHTML=pl?`<p><b>${esc(PH[pl.cur].name)}</b>, week ${pl.wk} of ${pl.total}.</p><p>${tp&&tp.st.status==='done'?esc(tp.st.note)+'.':tp&&tp.st.status==='swapped'?esc(tp.st.note)+'.':tp&&tp.s?`Planned today: <b>${libLink(tp.s.sh)}</b>`:'Today is a rest day in your plan.'}${tp&&tp.step?' Step-down week: 30 to 50% less volume.':''}</p><a href="#plan">See this week</a>`:'<p class="note">No trip plan yet. <a href="#plan">Set a goal date</a> to get phases and weekly sessions.</p>';
+  syncPH();const rt=pl&&!pl.out&&retestWeek(pl.wk-1,pl.total)?'<p class="note">Retest week: do your benchmark tests on a fresh day (Limiters tab).</p>':'';
+  $('#todayPlan').innerHTML=pl?`${goalHtml(false)}<p><b>${esc(PH[pl.cur].name)}</b>, week ${pl.wk} of ${pl.total}.</p>${rt}<p>${tp&&tp.st.status==='done'?esc(tp.st.note)+'.':tp&&tp.st.status==='swapped'?esc(tp.st.note)+'.':tp&&tp.s?`Planned today: <b>${libLink(tp.s.sh)}</b>`:'Today is a rest day in your plan.'}${tp&&tp.step?' Step-down week: 30 to 50% less volume.':''}</p><a href="#plan">See this week</a>`:'<p class="note">No plan yet. <a href="#plan">Set a trip date or a target grade</a> to get phases and weekly sessions.</p>';
   $('#todaySession').innerHTML=sessionPlanHtml();
   drawWall();
 }
@@ -983,9 +1013,9 @@ function sessionPlanHtml(){
   const tp=todaysPlanned(),r=readiness(ch),pf=ch.finger>=3,ps=ch.shoulder>=3,lg=logsOn(today());
   if(lg.length)return`<p><b>Logged today:</b> ${esc(lg.map(x=>typeName(x.type)).join(', '))}. It counts toward your load${tp?' and your trip week':''}. Rate how it landed tomorrow.</p>`;
   let key,src;
-  if(tp&&tp.s){key=LIBBY[tp.s.sh];src='From your trip plan'}
+  if(tp&&tp.s){key=LIBBY[tp.s.sh];src=S.plan.kind==='grade'?'From your grade plan':'From your trip plan'}
   else if(tp&&!tp.s){key=c.lvl==='go'?'easyrest':'restskin';src='Your plan has a rest day today'}
-  else{const fc=focus();key=c.lvl==='light'?'move':r>=70?(lvl()==='b'?'wallstr':'limit'):'move';src='No trip plan, so this fits your check-in'}
+  else{const fc=focus();key=c.lvl==='light'?'move':r>=70?(lvl()==='b'?'wallstr':'limit'):'move';src='No plan yet, so this fits your check-in'}
   if(c.lvl==='light'&&LIBK[key]&&LIBK[key][2]==='hard')key=LIBK[key][8];
   const L=LIBK[key]||LIBK.move,adj=[];
   if(key==='easyrest'||key==='restskin'){}
@@ -1023,26 +1053,55 @@ function renderTech(){
     return`<div class="sess" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(t[0])}</b><div class="meta">${esc(t[3])}</div>${vid(t[4])}</div>${tag}</div>`}).join('')||'<p class="note">Nothing here at your level yet.</p>';
 }
 $('#demChips').addEventListener('click',e=>{const b=e.target.closest('button[data-dm]');if(!b)return;dem=b.dataset.dm;renderTech()});
+// retest benchmarks in week 1, then every 5 weeks, and in the last week before the goal
+const retestWeek=(i,total)=>i===0||(i%5===0&&i<total-1)||(i===total-1&&total>3);
+function goalHtml(full){const p=S.plan;if(p.kind!=='grade')return'';
+  const br=bestRecent(30),info=planInfo(),t=p.target,tests=[...S.tests].filter(x=>x.date>=p.start).sort((a,b)=>a.date<b.date?-1:1);
+  const prog=br==null?'No sends with a grade logged in the last 30 days yet. Add your hardest send when you log a session.':br>=t?`You sent V${br} in the last 30 days. Goal reached. Set the next one.`:`Hardest send in the last 30 days: V${br}. ${t-br} grade${t-br>1?'s':''} to go.`;
+  let tl='';if(tests.length>1){const a=tests[0],b=tests[tests.length-1],pc=x=>x.bw&&x.hang!=null?Math.round((x.bw+x.hang)/x.bw*100):null;const pa=pc(a),pb=pc(b);if(pa!=null&&pb!=null)tl=` Max hang since the plan started: ${pa}% to ${pb}% of body weight.`}
+  const fc=focus();
+  return`<p><b>Goal: send V${t}</b>${p.date?' by '+esc(fmt(p.date)):''}${p.auto?' (estimated)':''}.</p><p>${esc(prog)}${esc(tl)}</p>${full?`<p class="note">How it connects: the phases build strength, then power, then time on V${t} problems. ${fc.none?'Once you rate your limiters, your focus is':'Your limiter focus ('+esc(fc.picks.map(k=>nm(k).toLowerCase()).join(' and '))+') is'} built into the weekly sessions, the ramp rate keeps the build safe, and benchmark retests show whether the strength is coming. The estimate is a rough guide: about ${stepWeeks(p.now)} weeks per grade at your level, more as grades get harder.</p>`:''}`}
 function renderPlan(){
-  const p=S.plan,dl=planDays(p);$('#pName').value=p.name||'';$('#pDate').value=p.date||'';$('#pStart').value=p.start||today();$('#pStyle').value=p.style||'steep';
+  syncPH();const p=S.plan,dl=planDays(p),G=p.kind==='grade';
+  document.querySelectorAll('#pKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===(p.kind||'trip')));
+  document.querySelectorAll('.gOnly').forEach(e=>e.hidden=!G);
+  $('#gNow').innerHTML=GR.map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');$('#gTarget').innerHTML=GR.slice(1).map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');
+  if(G){$('#gNow').value=p.now;$('#gTarget').value=p.target;const br=bestRecent(60);$('#gNowHint').textContent=br!=null?`your log says V${br} in the last 60 days`:'from your log once you record sends'}
+  $('#pNameL').textContent=G?'Name your goal':'Trip or goal';$('#pName').placeholder=G?'Send V6':'Spring bouldering trip';
+  $('#pDateL').innerHTML=G?'Target date <span class="hint">we estimate one; change it if you like</span>':'Date you want to perform';
+  $('#allWeeksH').textContent=G?'Every week to your goal grade':'Every week to the trip';
+  $('#goalBox').hidden=!G;if(G)$('#goalBox').innerHTML=goalHtml(true);
+  $('#pName').value=p.name||'';$('#pDate').value=p.date||'';$('#pStart').value=p.start||today();$('#pStyle').value=p.style||'steep';
   $('#pWd').innerHTML=WD.map((d,i)=>`<button type="button" data-wd="${i}" aria-pressed="${dl.includes(i)}">${d}</button>`).join('');
   $('#pBest').innerHTML=dl.map(i=>`<option value="${i}">${WD[i]}</option>`).join('');$('#pBest').value=planBest(p);
   const info=planInfo();
-  if(!info){$('#timeline').innerHTML='<div style="flex:1;background:var(--panel);color:var(--mute)">Pick the date you want to perform and Chalkline lays the phases out backward from it.</div>';$('#tlNote').textContent='';$('#phaseName').textContent='';$('#phaseGoal').textContent='';$('#weekGrid').innerHTML='';$('#allWeeks').innerHTML='';$('#phaseWhy').innerHTML='<p class="note">Start with one question: when do you want to climb your best?</p>';$('#planTitle').textContent='Plan back from your trip';return}
+  if(!info){$('#timeline').innerHTML='<div style="flex:1;background:var(--panel);color:var(--mute)">Pick the date you want to perform and Chalkline lays the phases out backward from it.</div>';$('#tlNote').textContent='';$('#phaseName').textContent='';$('#phaseGoal').textContent='';$('#weekGrid').innerHTML='';$('#allWeeks').innerHTML='';$('#phaseWhy').innerHTML='<p class="note">Start with one question: when do you want to climb your best?</p>';$('#planTitle').textContent=G?'Plan for a target grade':'Plan back from your trip';return}
   $('#planTitle').textContent=p.name?`Plan for ${p.name}`:'Your plan';
   const m0=monday(p.start);let acc=0;$('#timeline').innerHTML=info.ph.map(([k,n])=>{const st=addD(m0,acc*7);acc+=n;const now=k===info.cur&&!info.out;return`<div class="${now?'now':''}" style="flex:${n};background:${PH[k].col}"><b>${PH[k].name}</b>${n} wk${n>1?'s':''} · from ${fmtS(st)}${now?'<br>You are here':''}</div>`}).join('');
-  $('#tlNote').textContent=info.out==='before'?`Plan starts ${fmt(p.start)}.`:info.out==='after'?'This goal date has passed. Set your next one.':`Week ${info.wk} of ${info.total}. ${diff(today(),p.date)} days to go.`;
+  $('#tlNote').textContent=(info.out==='before'?`Plan starts ${fmt(p.start)}.`:info.out==='after'?'This goal date has passed. Set your next one.':`Week ${info.wk} of ${info.total}. ${diff(today(),p.date)} days to go.`)+' Retest your benchmarks in the weeks marked "retest".';
   const cw=Math.min(Math.max(info.wk,1),info.total)-1,w=weekHtml(cw,false),ph=PH[w.pk];
   $('#phaseName').textContent=`${info.out?'Week '+(cw+1):'This week'}: ${ph.name}, week ${w.wip}${w.step?' (step-down week)':''}`;
   $('#phaseGoal').textContent=ph.goal+(w.step?' Step-down week: same sessions, 30 to 50% less volume, so your body catches up.':'')+(w.dropped.length&&!info.out?` Skipped this week with no optional day to move it to: ${w.dropped.join(', ').toLowerCase()}. Don't cram it in; your next week picks up as planned.`:'');
   $('#weekGrid').innerHTML=w.html;
-  $('#allWeeks').innerHTML=Array.from({length:info.total},(_,i)=>{const x=weekHtml(i,true);return`<div class="wk${i===cw&&!info.out?' now':''}"><h3>Week ${i+1}: ${esc(PH[x.pk].name)}, week ${x.wip}${x.step?' · step-down':''} <span class="note">${fmtS(x.ws)} to ${fmtS(addD(x.ws,6))}</span></h3>${x.html}</div>`}).join('');
+  $('#allWeeks').innerHTML=Array.from({length:info.total},(_,i)=>{const x=weekHtml(i,true);return`<div class="wk${i===cw&&!info.out?' now':''}"><h3>Week ${i+1}: ${esc(PH[x.pk].name)}, week ${x.wip}${x.step?' · step-down':''}${retestWeek(i,info.total)?' · retest':''} <span class="note">${fmtS(x.ws)} to ${fmtS(addD(x.ws,6))}</span></h3>${x.html}</div>`}).join('');
   $('#phaseWhy').innerHTML=`<p>${esc(ph.why)}</p><p class="note">Put a rest or skill day between hard days. Each session ends when quality drops, not when a number is reached.</p>`;
   $('#lowEnergy').setAttribute('aria-pressed',lowE);
 }
-const savePlan=wd=>{S.plan={name:$('#pName').value.trim(),date:$('#pDate').value,start:$('#pStart').value||today(),wd,days:wd.length,best:+$('#pBest').value,style:$('#pStyle').value};persist();renderPlan();renderToday()};
+const savePlan=(wd,src)=>{const o=S.plan||{},kind=o.kind||'trip',start=$('#pStart').value||today();
+  const np={kind,name:$('#pName').value.trim(),date:$('#pDate').value,start,wd,days:wd.length,best:+$('#pBest').value,style:$('#pStyle').value};
+  if(kind==='grade'){np.now=+$('#gNow').value;np.target=+$('#gTarget').value;if(np.target<=np.now)np.target=Math.min(12,np.now+1);
+    np.auto=src==='date'?!np.date:(o.auto!==false||!np.date);
+    if(np.auto)np.date=addD(monday(start),gradeWeeks(np.now,np.target)*7-1);
+    if(!np.name||np.name===o.autoName){np.name=np.autoName='Send V'+np.target}else np.autoName=o.autoName}
+  S.plan=np;persist();renderPlan();renderToday()};
+$('#pKind').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,o=S.plan||{};if((o.kind||'trip')===k)return;
+  if(k==='grade'){const now=bestRecent(60)??o.now??[2,5,8][LVI[lvl()]];S.plan={...o,kind:'grade',now,target:Math.min(12,now+1),auto:true,name:'',autoName:'',date:''}}
+  else S.plan={...o,kind:'trip',auto:false,name:o.name===o.autoName?'':o.name,date:o.auto?'':o.date};
+  $('#pName').value=S.plan.name||'';$('#pDate').value=S.plan.date||'';$('#gNow').value=S.plan.now??'';$('#gTarget').value=S.plan.target??'';
+  if(k==='grade'){$('#gNow').innerHTML=GR.map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');$('#gTarget').innerHTML=GR.slice(1).map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');$('#gNow').value=S.plan.now;$('#gTarget').value=S.plan.target;$('#pStart').value=S.plan.start||today()}
+  savePlan(planDays(S.plan))});
 $('#pWd').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;let wd=planDays(S.plan);const d=+b.dataset.wd;wd=wd.includes(d)?wd.filter(x=>x!==d):[...wd,d];if(!wd.length){toast('Keep at least one climbing day');return}savePlan(wd.sort((a,b)=>a-b))});
-$('#planForm').addEventListener('change',()=>savePlan(planDays(S.plan)));
+$('#planForm').addEventListener('change',e=>savePlan(planDays(S.plan),e.target.id==='pDate'?'date':''));
 $('#planForm').addEventListener('submit',e=>e.preventDefault());
 $('#lowEnergy').addEventListener('click',()=>{lowE=!lowE;renderPlan()});
 
@@ -1054,18 +1113,28 @@ function renderLims(){
   $('#limTitle').textContent=fc.none?'No clear limiter yet':fc.picks.length>1?`Focus: ${nm(fc.picks[0]).toLowerCase()} and ${nm(fc.picks[1]).toLowerCase()}`:`Your main limiter: ${nm(fc.picks[0]).toLowerCase()}`;
   $('#limFocus').innerHTML=`<h3>${fc.none?'Suggested focus for the next 4 to 6 weeks':'Work on this for the next 4 to 6 weeks'}</h3><p class="note">${esc(fc.why)}</p>${fc.picks.map((k,i)=>`<h3 style="margin-top:14px">${fc.picks.length>1?(i?'Second focus: ':'First focus: '):''}${esc(nm(k))}</h3>${drillHtml(k)}`).join('')}${fc.later.length?`<p class="note" style="margin-top:10px">Next block: ${fc.later.map(k=>esc(nm(k).toLowerCase())).join(', ')}.</p>`:''}<p class="note" style="margin-top:10px">Your trip plan adds ${fc.none?'nothing yet':fc.picks.length>1?'each focus to its own session':'this to one session'} each week. Retest after 4 to 6 weeks, then rate again. Video links open a YouTube search for that exercise.</p>`;
   const tests=[...S.tests].sort((a,b)=>a.date<b.date?1:-1);
-  $('#testRows').innerHTML=tests.length?tests.map(x=>`<tr><td>${esc(fmtS(x.date))}</td><td class="n">${x.bw&&x.hang!=null?Math.round((x.bw+x.hang)/x.bw*100)+'%':'—'}</td><td class="n">${x.pull??'—'}</td><td class="n">${x.rep??'—'}</td><td class="n"><button type="button" class="btn small ghost" data-t="${esc(x.id)}">Delete</button></td></tr>`).join(''):'<tr><td colspan="5" class="note">No tests yet.</td></tr>';
+  const U=unit();document.querySelectorAll('#tUnit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===U));document.querySelectorAll('#testForm .u').forEach(e=>e.textContent=U);
+  $('#testRows').innerHTML=tests.length?tests.map(x=>`<tr><td>${esc(fmtS(x.date))}</td><td class="n">${x.bw?wt(x.bw)+' '+U:'—'}</td><td class="n">${x.bw&&x.hang!=null?Math.round((x.bw+x.hang)/x.bw*100)+'%':'—'}</td><td class="n">${x.pull??'—'}</td><td class="n">${x.rep??'—'}</td><td class="n"><button type="button" class="btn small ghost" data-t="${esc(x.id)}">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="note">No tests yet.</td></tr>';
 }
 $('#limRates').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b)return;S.lims[b.dataset.l]=+b.dataset.v;persist();renderLims();renderPlan()});
 $('#tDate').value=today();
-$('#testForm').addEventListener('submit',e=>{e.preventDefault();const n=id=>$(id).value===''?null:+$(id).value;
-  S.tests.push({id:uid(),date:$('#tDate').value||today(),bw:n('#tBw'),hang:n('#tHang'),pull:n('#tPull'),rep:n('#tRep')});persist();renderLims();toast('Test saved')});
+const LB=2.20462,unit=()=>S.units==='lb'?'lb':'kg',toKg=v=>v==null?null:unit()==='lb'?v/LB:v,wt=v=>Math.round((unit()==='lb'?v*LB:v)*10)/10;
+$('#tUnit').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;S.units=b.dataset.u;persist();renderLims()});
+$('#testForm').addEventListener('submit',e=>{e.preventDefault();
+  const n=id=>{const v=$(id).value.trim().replace(',','.');return v===''?null:+v};
+  const bw=n('#tBw'),hang=n('#tHang'),pull=n('#tPull'),rep=n('#tRep');
+  if([bw,hang,pull,rep].some(v=>v!=null&&!isFinite(v))){toast('Use numbers only');return}
+  if([bw,hang,pull,rep].every(v=>v==null)){toast('Fill in at least one result');return}
+  if(bw!=null&&(toKg(bw)<20||toKg(bw)>250)){toast('Check your body weight and the kg / lb setting');return}
+  if(hang!=null&&bw==null){toast('Add your body weight too, so the hang can be compared over time');return}
+  S.tests.push({id:uid(),date:$('#tDate').value||today(),bw:bw==null?null:Math.round(toKg(bw)*10)/10,hang:hang==null?null:Math.round(toKg(hang)*10)/10,pull,rep});
+  ['#tBw','#tHang','#tPull','#tRep'].forEach(i=>$(i).value='');persist();renderLims();toast('Test saved')});
 $('#testRows').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tests=S.tests.filter(x=>x.id!==b.dataset.t);persist();renderLims()});
 
 // ---------- data tools ----------
 function enterDemo(){if(demo)return;real=S;S=sample();demo=true;resetLog();renderAll()}
 function exitDemo(){if(!demo)return;S=real;real=null;demo=false;resetLog();renderAll()}
-function renderData(){$('#sampleBanner').hidden=!demo;$('#demoBtn').textContent=demo?'Back to my log':'View sample data';$('#demoBtn').setAttribute('aria-pressed',demo);$('#clearSample').textContent=real&&real.sessions.length?'Back to my log':'Start my own log';$('#dataWhere').textContent=mode==='db'?(saveLabel==='Saved to your Claude account'?'Your log is saved to your Claude account, private to you, and follows you across devices where you are signed in.':'Your log is saved to your Chalkline account, private to you, and follows you to every device you sign in on.'):'Your log is saved on this device only. Download a backup now and then, and use it to move your log to another device.'}
+function renderData(){$('#sampleBanner').hidden=!demo;$('#demoBtn').textContent=demo?'Back to my log':'View sample data';$('#demoBtn').setAttribute('aria-pressed',demo);const own=hasData(real);$('#clearSample').hidden=own;$('#clearSample').textContent='Start my own log';$('#ownNote').textContent=own?`Your own log is saved and untouched (${[[real.sessions.length,'session'],[real.checks.length,'check-in'],[real.tests.length,'test']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]+(x[0]>1?'s':'')).join(', ')||'plan and ratings'}). Tap "Back to my log" at the top to return to it.`:'Your own log hasn\'t started yet. Tap "Start my own log" when you\'re ready.';$('#dataWhere').textContent=mode==='db'?(saveLabel==='Saved to your Claude account'?'Your log is saved to your Claude account, private to you, and follows you across devices where you are signed in.':'Your log is saved to your Chalkline account, private to you, and follows you to every device you sign in on.'):'Your log is saved on this device only. Download a backup now and then, and use it to move your log to another device.'}
 $('#clearSample').addEventListener('click',()=>{exitDemo();toast('Your log')});
 $('#demoBtn').addEventListener('click',()=>{demo?exitDemo():enterDemo();window.scrollTo(0,0)});
 $('#loadSample').addEventListener('click',()=>{enterDemo();window.scrollTo(0,0);toast('Viewing sample data')});
@@ -1095,6 +1164,7 @@ kb('Daily check-in','check readiness sleep energy muscles motivation call today'
 kb('Go home when drained','drained go home empty wrecked','If energy is Empty, muscles are Wrecked, or readiness is very low, the call is to go home: eat, sleep, stretch gently, and check in tomorrow. If you climb anyway, log it; it still counts toward your load and your trip week.','today');
 kb('Pain','pain finger shoulder elbow injury hurt sharp swelling','Pain 5 or more out of 10 means rest that area. 3 or 4 means train around it: big holds and open hand only, no small edges or hangboard. Sharp pain, swelling, a pop, or pain lasting more than a few days needs a clinician. Chalkline is not medical advice.','today');
 kb('Session outcomes','outcome sharper steady flat drained hurt rate last session','Rate each session the next day: Sharper (came back better), Steady, Flat (trained tired), Drained (dug a recovery hole), Hurt. Two or more Flat or worse in a row turns today\'s call to go lighter.','today');
+kb('Target grade plan','grade goal target send v5 v6 v7 next level improve plan reach climb harder','On Goal plan, choose "A target grade", pick the hardest grade you climb now and the grade you want to send. Chalkline estimates how many weeks it takes (a rough guide, slower at higher grades) or uses your own date, then builds the same phases as a trip: strength, power, projecting the goal grade, and a send window. Your limiter focus goes into the weekly sessions, the ramp rate keeps the build safe, retest weeks are marked, and Today shows your hardest recent send against the goal.','plan');
 kb('Trip plan','plan trip date phase week calendar build','Pick the date you want to perform, the days you climb and your best day. Chalkline counts back from the trip: build strength, power and linking, match the goal, then taper. Each week is laid out Monday to Sunday, with the main session on your best day.','plan');
 kb('Phases','phase strength power match goal taper perform','Build strength (low volume, max effort), Power and linking (turn strength into movement), Match the goal (train on terrain like your trip), Taper and perform (fewer sessions, arrive fresh).','plan');
 kb('Main session','main session dream best day style','The main session is the most important session of the week. It lands on your best day and is set up for the style of your goal climbs.','plan');
@@ -1104,7 +1174,7 @@ kb('Missed sessions','missed skip moved reshuffle adapt','If you miss a key sess
 kb('Limiters','limiter weakness focus rate quality tied','Rate seven qualities from 1 (holds you back most) to 5. Your lowest one or two become your focus, with drills and stretches, and the trip plan adds them to sessions each week. Ties are broken by what matters most at your level.','limiters');
 kb('Level','level beginner intermediate advanced grade v0 v3 v4 v6 v7 v10','Beginner is V0 to V3, intermediate V4 to V6, advanced V7 to V10+. Your level changes drills, warm-ups, tie-breaking and the plan; beginners get climbing-based strength instead of hangboarding.','limiters');
 kb('Hangboard for beginners','hangboard beginner start when','Most coaches wait until you climb around V4 and have a year or more of steady climbing before hangboarding. Until then, climbing on small holds builds finger strength more safely.','limiters');
-kb('Benchmark tests','test benchmark max hang pull ups repeaters retest','Retest every 4 to 6 weeks: max 10 s hang on a 20 mm edge (added weight), max pull-ups, and 7 s on : 3 s off repeats to failure. Track your own trend.','limiters');
+kb('Benchmark tests','test benchmark max hang pull ups repeaters retest 7 on 3 off seven three kg lb pounds add','Retest every 4 to 6 weeks; your plan marks the retest weeks. Max hang: 10 seconds on a 20 mm edge with the most weight you can hold. Max pull-ups: clean, full range. Repeaters (7 on : 3 off): hang the edge 7 seconds, rest 3 seconds, repeat until you can\'t hold the full 7; your score is the number of full hangs. Pick kg or lb above the form.','limiters');
 kb('Warm-up','warm dynamic before climbing pulse','Before climbing: a pulse raiser, dynamic moves (no long holds), then a ramp on the wall. The Warm-up tab builds one for your level and today\'s type of climbing.','warmup');
 kb('Stretches after','stretch static after cool down','After the session: hold static stretches 30 to 60 s, gently. Fingers and forearms, shoulders and back, hips and legs. Also good on rest days.','warmup');
 kb('Technique','technique move leg drive flag drop knee heel hook','The Technique tab lists 26 techniques by what the problem demands (slab, vertical, overhang, roof, crimpy, slopers, dynamic, top-outs), marked by level, each with a video link.','technique');
@@ -1134,19 +1204,18 @@ async function aiAnswer(q){try{const r=await fetch(AI_ENDPOINT,{method:'POST',he
 const askLog=$('#askLog');
 function addMsg(who,text,extra){const d=document.createElement('div');d.className='msg '+who;const p=document.createElement('p');p.textContent=text;d.appendChild(p);if(extra)d.insertAdjacentHTML('beforeend',extra);askLog.appendChild(d);askLog.scrollTop=askLog.scrollHeight}
 async function ask(q){q=q.trim();if(!q)return;addMsg('me',q);const r=AI_ENDPOINT?await aiAnswer(q):answer(q);
-  const ex=(r.link?`<a class="vid" href="#${r.link}" data-close>Open ${esc(({today:'Today',log:'Log a session',load:'Ramp rate',plan:'Trip plan',limiters:'Limiters',technique:'Technique',warmup:'Warm-up',sessions:'Session guide',about:'How it works'})[r.link]||'')}</a>`:'')+(r.rel&&r.rel.length?`<div class="chips sugg">${r.rel.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'');
+  const ex=(r.link?`<a class="vid" href="#${r.link}" data-close>Open ${esc(({today:'Today',log:'Log a session',load:'Ramp rate',plan:'Goal plan',limiters:'Limiters',technique:'Technique',warmup:'Warm-up',sessions:'Session guide',about:'How it works'})[r.link]||'')}</a>`:'')+(r.rel&&r.rel.length?`<div class="chips sugg">${r.rel.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'');
   addMsg('bot',r.a,ex)}
 $('#askForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#askIn').value;$('#askIn').value='';ask(v)});
-$('#askPanel').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q);if(e.target.closest('[data-close]'))$('#askPanel').hidden=true});
-$('#askBtn').addEventListener('click',()=>{const p=$('#askPanel');p.hidden=!p.hidden;if(!p.hidden){if(!askLog.children.length)addMsg('bot','Hi, I can explain anything in Chalkline: what a session means, how the ramp rate works, how to use the trip plan, or what to do today.','<div class="chips sugg"><button type="button" data-q="What should I do today?">What should I do today?</button><button type="button" data-q="What is ramp rate?">What is ramp rate?</button><button type="button" data-q="What are coordination drills?">What are coordination drills?</button></div>');$('#askIn').focus()}});
-$('#askClose').addEventListener('click',()=>{$('#askPanel').hidden=true});
+$('#askPanel').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q)});
+function askOpen(){if(!askLog.children.length)addMsg('bot','Hi, I can explain anything in Chalkline: what a session means, how the ramp rate works, how to use the trip plan, or what to do today.','<div class="chips sugg"><button type="button" data-q="What should I do today?">What should I do today?</button><button type="button" data-q="What is ramp rate?">What is ramp rate?</button><button type="button" data-q="What are coordination drills?">What are coordination drills?</button></div>')}
 
 // ---------- routing ----------
-const VIEWS=['today','log','load','plan','limiters','technique','warmup','sessions','about'];
+const VIEWS=['today','log','load','plan','limiters','technique','warmup','sessions','ask','about'];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'today';
   VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v});
   document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  if(v==='today')drawWall();if(v==='load')drawRatio()}
+  if(v==='today')drawWall();if(v==='load')drawRatio();if(v==='ask')askOpen()}
 window.addEventListener('hashchange',route);
 
 function renderAll(){renderToday();renderLog();renderLoad();renderPlan();renderLims();renderTech();renderWarm();renderLib();renderData();route()}
