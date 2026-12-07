@@ -1193,8 +1193,8 @@ async function realAdapter(cfg){
       set:o=>F.setDoc(d,{json:JSON.stringify(o),updated:F.serverTimestamp()})}}
   };
 }
-const MSG={'auth/invalid-credential':'That email and password don\'t match an account.','auth/wrong-password':'That email and password don\'t match an account.','auth/user-not-found':'No account uses that email yet. Tap Create account.','auth/email-already-in-use':'An account already uses that email. Tap Sign in instead.','auth/weak-password':'Use a password of at least 6 characters.','auth/invalid-email':'That email address doesn\'t look right.','auth/popup-closed-by-user':'Google sign-in was closed before it finished.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups or use email.','auth/network-request-failed':'No connection. Try again when you\'re online.','auth/too-many-requests':'Too many tries. Wait a minute and try again.'};
-const say=e=>{$('#acctErr').textContent=e?(MSG[e.code]||'Something went wrong. Try again.'):''};
+const MSG={'auth/invalid-credential':'That email and password don\'t match an account.','auth/wrong-password':'That email and password don\'t match an account.','auth/user-not-found':'No account uses that email yet. Tap Create account.','auth/email-already-in-use':'An account already uses that email. Tap Sign in instead.','auth/weak-password':'Use a password of at least 6 characters.','auth/invalid-email':'That email address doesn\'t look right.','auth/popup-closed-by-user':'Google sign-in was closed before it finished.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups or use email.','auth/network-request-failed':'No connection. Try again when you\'re online.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/operation-not-allowed':'This sign-in method is switched off in the app\'s settings.','auth/configuration-not-found':'Accounts aren\'t set up for this app yet.','auth/unauthorized-domain':'Sign-in isn\'t allowed on this web address yet.'};
+const say=e=>{$('#acctErr').textContent=e?(MSG[e.code]||('Something went wrong ('+(e.code||e.message||'unknown')+'). Try again.')):''};
 (async()=>{
   if(window.claude&&window.claude.use)return; // the Claude-hosted version syncs through Claude
   let fb=window.chalklineFbAdapter||null;
@@ -1214,7 +1214,7 @@ const say=e=>{$('#acctErr').textContent=e?(MSG[e.code]||'Something went wrong. T
   $('#acctOutBtn').onclick=()=>run(()=>fb.signOut(),'Signed out. Your log stays on this device.');
   fb.onAuth(async u=>{
     user=u;show();if(dlg.open)dlg.close();
-    if(u){try{await CL.attachCloud(fb.ref(u.uid),'Saved to your account')}catch(e){CL.detachCloud();CL.toast('Couldn\'t reach your account. Saving on this device for now.')}}
+    if(u){try{await CL.attachCloud(fb.ref(u.uid),'Saved to your account')}catch(e){CL.detachCloud();CL.toast('Signed in, but your account storage isn\'t reachable. Saving on this device for now.')}}
     else CL.detachCloud();
   });
 })();
