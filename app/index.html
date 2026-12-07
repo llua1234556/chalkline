@@ -41,6 +41,7 @@ main{padding-bottom:env(safe-area-inset-bottom,0px)}
 .save{font-size:13px;color:#b9bec5}
 #acctBtn{margin-left:8px}
 .acct{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:420px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}
+.effort{margin-top:10px}.effort table{font-size:14px}
 .acct::backdrop{background:#0008}
 .acct h2{margin:0 0 6px}.acct .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acct .or{text-align:center;margin:14px 0 0;font-size:13px;color:var(--mute)}
 .acct .err{color:var(--acc);font-size:14px;min-height:1.2em;margin:10px 0 0}
@@ -234,6 +235,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       <div class="defs">
         <p><b>Session minutes:</b> count from your first warm-up climb to your last climb, including the rest between attempts. Leave out breaks longer than about 10 minutes (food, chatting, coaching a friend), plus stretching and cool-down. A 2-hour gym visit with a 20-minute snack break is about 100 minutes.</p>
         <p><b>Session effort:</b> how hard the whole session felt, rated about 30 minutes after you finish, not your hardest single move. 1 to 2 very easy, 3 to 4 easy mileage, 5 to 6 moderate, 7 to 8 hard, 9 very hard, 10 the hardest session you can do.</p>
+        <details class="effort"><summary>What does effort 0 to 10 mean?</summary>
+        <p class="note">Rate the whole session about 30 minutes after you finish, not your hardest move. Load is minutes × effort, so a low number shrinks the load a lot.</p>
+        <div class="scroll"><table><thead><tr><th>Effort</th><th>Feels like</th><th>A climbing example</th></tr></thead><tbody>
+          <tr><td>0</td><td>Rest</td><td>No climbing</td></tr>
+          <tr><td>1 to 2</td><td>Very easy</td><td>Easy problems while chatting, mostly a social session</td></tr>
+          <tr><td>3 to 4</td><td>Easy to steady</td><td>Mileage well below your max, a technique or movement session</td></tr>
+          <tr><td>5 to 6</td><td>Moderate to hard</td><td>A normal session: problems near your flash grade, a few harder tries</td></tr>
+          <tr><td>7 to 8</td><td>Hard</td><td>Limit bouldering or a board session, long rests, tired at the end</td></tr>
+          <tr><td>9</td><td>Very hard</td><td>A max-effort project session that leaves you wrecked</td></tr>
+          <tr><td>10</td><td>Maximal</td><td>The hardest session you have ever done; you could not have done more</td></tr>
+        </tbody></table></div>
+        <p class="note">Most gym sessions land between 5 and 7. If your usual week felt like a normal session, don't enter 1.</p>
+      </details>
         <p style="margin:0"><b>Load</b> for this session: <b class="num" id="lLoad">540</b> (minutes × effort). Ramp rate is built from this number.</p>
       </div>
       <label>Hard on the fingers? <span class="hint">tag any that made up a real part of the session; they are tracked separately because minutes × effort can't see tendon stress</span></label>
@@ -276,6 +290,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
         <div style="align-self:end"><button class="btn" type="submit" style="width:100%;margin-top:12px">Use this estimate</button></div>
       </form>
       <p class="note" id="baseNote"></p>
+      <details class="effort"><summary>What does effort 0 to 10 mean?</summary>
+        <p class="note">Rate the whole session about 30 minutes after you finish, not your hardest move. Load is minutes × effort, so a low number shrinks the load a lot.</p>
+        <div class="scroll"><table><thead><tr><th>Effort</th><th>Feels like</th><th>A climbing example</th></tr></thead><tbody>
+          <tr><td>0</td><td>Rest</td><td>No climbing</td></tr>
+          <tr><td>1 to 2</td><td>Very easy</td><td>Easy problems while chatting, mostly a social session</td></tr>
+          <tr><td>3 to 4</td><td>Easy to steady</td><td>Mileage well below your max, a technique or movement session</td></tr>
+          <tr><td>5 to 6</td><td>Moderate to hard</td><td>A normal session: problems near your flash grade, a few harder tries</td></tr>
+          <tr><td>7 to 8</td><td>Hard</td><td>Limit bouldering or a board session, long rests, tired at the end</td></tr>
+          <tr><td>9</td><td>Very hard</td><td>A max-effort project session that leaves you wrecked</td></tr>
+          <tr><td>10</td><td>Maximal</td><td>The hardest session you have ever done; you could not have done more</td></tr>
+        </tbody></table></div>
+        <p class="note">Most gym sessions land between 5 and 7. If your usual week felt like a normal session, don't enter 1.</p>
+      </details>
       <p class="note">You can also log your past 3 to 4 weeks of sessions with their real dates on the Log tab. That is more accurate than an estimate.</p>
     </details>
     <div id="loadAdvice"></div>
@@ -861,10 +888,12 @@ function basePreview(){
   const keep=S.base;S.base=b;const r=ratioAt(today()),f=firstDate();S.base=keep;
   const ratio=Math.round((f&&r.ready&&r.ratio!=null?r.ratio:1)*100)/100,z=zone(ratio);
   const wkLog=sumRange(addD(today(),-6),today());
+  const logged=S.sessions.filter(x=>x.date<=today()),avg=logged.length?logged.reduce((a,x)=>a+loadOf(x),0)/logged.length:0,per=b.min*b.rpe;
+  const warn=b.rpe<3?`Effort ${b.rpe} means a very easy session (see the effort guide below). Most gym sessions are 5 to 7.`:avg&&per<avg*.4?`Your estimated session (${Math.round(per)} load) is much lighter than the sessions you've logged (about ${Math.round(avg)} each), so your real sessions will look like a spike. Check the minutes and effort.`:wk<150?'This usual week is very light (under 150 load), so the ramp rate will swing hard on a single session.':'';
   $('#baseNote').innerHTML=`Usual week: ${b.sess} × ${b.min} min × effort ${b.rpe} = <b class="num">${Math.round(wk)}</b> load. `+
     `Ramp rate today${saved?'':' with this estimate'}: <b class="num" style="color:${z[1]}">${ratio.toFixed(2)}</b>, <b>${esc(z[0].toLowerCase())}</b>. `+
     (f?`Your last 7 days count as ${Math.round(r.ready?r.acute:wkLog)} load${r.est?' (your logs, plus the estimate for days before your first log)':''}.`:'With no sessions logged yet it reads 1.00; each session you log moves it.')+
-    (saved?'':' Tap "Use this estimate" to keep it.');
+    (saved?'':' Tap "Use this estimate" to keep it.')+(warn?`<span class="warnbox" style="display:block">${esc(warn)}</span>`:'');
 }
 $('#baseForm').addEventListener('input',basePreview);
 $('#baseForm').addEventListener('submit',e=>{e.preventDefault();const n=id=>Math.max(0,+$(id).value||0);S.base={sess:n('#bSess'),min:n('#bMin'),rpe:Math.min(10,n('#bRpe'))};persist();renderAll();toast(baseWeek()?'Estimate saved':'Estimate cleared')});
