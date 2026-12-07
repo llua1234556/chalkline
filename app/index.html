@@ -127,7 +127,7 @@ textarea{min-height:80px;resize:vertical}
 .day .meta{font-size:13px}
 .day.rest{background:var(--panel);color:var(--mute)}
 .day.out{opacity:.4}
-.gOnly[hidden]{display:none}
+.gOnly[hidden],.fOnly[hidden],.notF[hidden]{display:none}
 .day.trip{background:var(--ok);color:#fff;border-color:var(--ok)}.day.trip .dn{color:#fff}
 .ty-hard{border-left-color:var(--acc)}.ty-skill{border-left-color:var(--ok)}.ty-recovery{border-left-color:var(--low)}
 .day.main{box-shadow:inset 0 0 0 2px var(--acc)}
@@ -278,7 +278,6 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <details class="card" style="margin-top:12px;max-width:820px"><summary><b>Why aim for 0.8 to 1.3?</b></summary>
       <p>Getting stronger needs a bit more training than your body is used to, but not too much more. Between <b>0.8 and 1.3</b> you are adding enough to improve while your body keeps up with recovery. That's the sweet spot, where gains are at their best.</p>
       <p>The higher the ramp rate climbs above 1.3, the more injury-prone you become, and the extra training stops helping, because you can't recover from it. Above <b>1.5</b> is a spike, where injuries tend to cluster. Below <b>0.8</b> is fine for a rest week, but if it lasts you stop improving.</p>
-      <p class="note">These ranges come from team-sport research. They haven't been tested in climbing, so treat the ramp rate as a warning light, not a prediction.</p>
     </details>
     <div class="kpis" id="loadKpis"></div>
     <details class="card" id="baseBox" style="margin-bottom:12px"><summary>Get your ramp rate now: enter your usual week before you started logging</summary>
@@ -328,15 +327,16 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="band"><div class="wrap">
     <h2 id="planTitle">Plan back from your goal</h2>
     <label id="pKindL">What are you training for?</label>
-    <div class="chips" id="pKind" role="group" aria-labelledby="pKindL"><button type="button" data-k="trip">A trip or date</button><button type="button" data-k="grade">A target grade</button></div>
+    <div class="chips" id="pKind" role="group" aria-labelledby="pKindL"><button type="button" data-k="trip">A trip or date</button><button type="button" data-k="grade">A target grade</button><button type="button" data-k="focus">Something to work on</button></div>
+    <div class="fOnly"><label id="pFocusL">What do you want to work on? <span class="hint">pick one or two</span></label><div class="chips" id="pFocus" role="group" aria-labelledby="pFocusL"></div></div>
     <form class="row" id="planForm" style="max-width:900px">
       <div class="gOnly"><label for="gNow">Hardest grade you climb now <span class="hint" id="gNowHint"></span></label><select id="gNow"></select></div>
       <div class="gOnly"><label for="gTarget">Grade you want to send</label><select id="gTarget"></select></div>
       <div><label for="pName" id="pNameL">Trip or goal</label><input id="pName" maxlength="60" placeholder="Spring bouldering trip"></div>
-      <div><label for="pDate" id="pDateL">Date you want to perform</label><input id="pDate" type="date"></div>
-      <div><label for="pStart">Plan starts</label><input id="pStart" type="date"></div>
+      <div class="notF"><label for="pDate" id="pDateL">Date you want to perform</label><input id="pDate" type="date"></div>
+      <div><label for="pStart" id="pStartL">Plan starts</label><input id="pStart" type="date"></div>
       <div><label for="pBest">Best day for your main session <span class="hint">most time and energy</span></label><select id="pBest"></select></div>
-      <div><label for="pStyle">Style of the goal climbs</label><select id="pStyle"></select></div>
+      <div><label for="pStyle" id="pStyleL">Style of the goal climbs</label><select id="pStyle"></select></div>
     </form>
     <label id="pWdL">Days you climb in a normal week</label><div class="chips" id="pWd" role="group" aria-labelledby="pWdL"></div>
     <div class="okbox" id="goalBox" hidden></div>
@@ -459,7 +459,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       <tr><td>Above 1.5</td><td>Spike</td><td>Most injury-prone, and gains stop being positive because you can't recover from the jump. Cut volume and intensity 30 to 50% for a few days, then build back by no more than 10 to 15% a week.</td></tr>
     </tbody></table></div>
     <h3 style="margin-top:20px">What this number can and can't tell you</h3>
-    <p>It tells you how fast your training is changing. It can't predict an injury for you: the link between this ratio and injuries comes from team-sport research, the research is contested, and it has never been tested in climbing. It also doesn't see tendon stress directly, which is why finger-heavy sessions are tracked on their own. Chalkline waits for three weeks of logging before showing it, because before then the number swings wildly. To see it sooner, enter your usual week from before you started logging, or log your past sessions with their real dates.</p>
+    <p>It tells you how fast your training is changing. It's a guide to pace, not a guarantee. It doesn't see tendon stress directly, which is why finger-heavy sessions are tracked on their own. Chalkline waits for three weeks of logging before showing it, because before then the number swings wildly. To see it sooner, enter your usual week from before you started logging, or log your past sessions with their real dates.</p>
     <p><b>Your body outranks the number.</b> Pain, a poor check-in, or a run of sessions that left you drained will always turn today's call to back off, even when the ramp rate looks fine.</p>
     <h3 style="margin-top:20px">Session outcomes</h3>
     <p>The real test of a session is how the next one feels. Rate each session the following day: <b>Sharper</b> (you came back better), <b>Steady</b> (no change), <b>Flat</b> (trained tired, small cost), <b>Drained</b> (dug a recovery hole), <b>Hurt</b> (pain or injury). Stack Sharper and Steady sessions; two or more Flat or worse in a row means back off.</p>
@@ -633,7 +633,11 @@ const PH={
 const PHT={spec:{...PH.spec},taper:{...PH.taper}};
 const PHG={spec:{name:'Project the goal grade',goal:'Spend your hard sessions on problems at and just below your target grade, with full send attempts.',why:'Strength only counts if it turns into sends. This phase is about trying the grade you want: reading it, splitting it into sections, linking them and sending from the start.'},
  taper:{name:'Send window',goal:'Fewer sessions, more rest. Try your goal-grade problems early in each session, fully warm and fresh.',why:'Fatigue hides your real level. Cutting volume for a week or two lets the strength you built show up on the wall, which is when sends happen.'}};
-function syncPH(){const g=S.plan&&S.plan.kind==='grade';['spec','taper'].forEach(k=>Object.assign(PH[k],g?PHG[k]:PHT[k]))}
+const PHF={taper:{name:'Lighter week',goal:'Fewer, easier sessions so the block\'s work sinks in. Then a new block starts.',why:'Strength shows up after recovery, not during the hard weeks. One lighter week every block keeps you improving instead of grinding down.'}};
+const BLOCK=7; // weeks in a focus block: 3 strength, 3 power, 1 lighter
+function syncPH(){const k=S.plan&&S.plan.kind;['spec','taper'].forEach(x=>Object.assign(PH[x],PHT[x],k==='grade'?PHG[x]:k==='focus'?(PHF[x]||{}):{}));
+  if(k==='focus'){const p=S.plan,m=monday(p.start0||p.start||today());p.start0=m;const n=Math.max(0,Math.floor(diff(m,today())/(BLOCK*7)));p.start=addD(m,n*BLOCK*7);p.date=addD(p.start,BLOCK*7-1);p.block=n+1}}
+const FOC=[...LIMS.map(l=>[l[0],l[1]]),['general','Just get better overall']];
 const GR=Array.from({length:13},(_,i)=>'V'+i);
 const gnum=t=>{const m=String(t||'').toUpperCase().match(/V\s*(\d{1,2})/);return m?+m[1]:null};
 // rough weeks of focused training per grade step, slower as grades rise
@@ -745,7 +749,7 @@ function todaysCall(){
   else if(readiness(c)<45){call='Go lighter: skill or recovery';lvl='light';why.push(`Readiness ${readiness(c)} out of 100. Cut volume and intensity by 30 to 50%.`)}
   else if(bad>=2){call='Go lighter: you\'re stacking tired sessions';lvl='light';why.push(`${bad} of your last ${rec.length} rated sessions were Flat or worse.`)}
   else if(r.ready&&r.ratio>1.5){call='Step down: load has spiked';lvl='light';why.push(`Ramp rate ${r.ratio.toFixed(2)}. Drop volume 30 to 50% for a few days.`)}
-  else{const pi=planInfo();call=pi&&!pi.out?(S.plan.kind==='grade'?'Good to go: continue with your grade plan':'Good to go: continue with your trip plan'):'Good to train as planned';lvl='go';why.push(`Readiness ${readiness(c)} out of 100.`);if(r.ready&&r.ratio>1.3)why.push(`Ramp rate ${r.ratio.toFixed(2)} is climbing fast: end the session the moment quality drops.`);why.push('Stop when moves get sloppy, grip fades, or you think "one more go".')}
+  else{const pi=planInfo();call=pi&&!pi.out?(S.plan.kind==='grade'?'Good to go: continue with your grade plan':S.plan.kind==='focus'?'Good to go: continue with your plan':'Good to go: continue with your trip plan'):'Good to train as planned';lvl='go';why.push(`Readiness ${readiness(c)} out of 100.`);if(r.ready&&r.ratio>1.3)why.push(`Ramp rate ${r.ratio.toFixed(2)} is climbing fast: end the session the moment quality drops.`);why.push('Stop when moves get sloppy, grip fades, or you think "one more go".')}
   if(c&&lvl!=='go'&&r.ready&&r.ratio!=null&&r.ratio<=1.3)why.push(`Ramp rate ${r.ratio.toFixed(2)} looks fine, but how you feel wins.`);
   return{call,lvl,why,r};
 }
@@ -785,7 +789,7 @@ function renderToday(){
   const pl=planInfo();
   const tp=pl&&!pl.out?todaysPlanned():null;
   syncPH();const rt=pl&&!pl.out&&retestWeek(pl.wk-1,pl.total)?'<p class="note">Retest week: do your benchmark tests on a fresh day (Limiters tab).</p>':'';
-  $('#todayPlan').innerHTML=pl?`${goalHtml(false)}<p><b>${esc(PH[pl.cur].name)}</b>, week ${pl.wk} of ${pl.total}.</p>${rt}<p>${tp&&tp.st.status==='done'?esc(tp.st.note)+'.':tp&&tp.st.status==='swapped'?esc(tp.st.note)+'.':tp&&tp.s?`Planned today: <b>${libLink(tp.s.sh)}</b>`:'Today is a rest day in your plan.'}${tp&&tp.step?' Step-down week: 30 to 50% less volume.':''}</p><a href="#plan">See this week</a>`:'<p class="note">No plan yet. <a href="#plan">Set a trip date or a target grade</a> to get phases and weekly sessions.</p>';
+  $('#todayPlan').innerHTML=pl?`${goalHtml(false)}<p><b>${esc(PH[pl.cur].name)}</b>, week ${pl.wk} of ${pl.total}.</p>${rt}<p>${tp&&tp.st.status==='done'?esc(tp.st.note)+'.':tp&&tp.st.status==='swapped'?esc(tp.st.note)+'.':tp&&tp.s?`Planned today: <b>${libLink(tp.s.sh)}</b>`:'Today is a rest day in your plan.'}${tp&&tp.step?' Step-down week: 30 to 50% less volume.':''}</p><a href="#plan">See this week</a>`:'<p class="note">No plan yet. <a href="#plan">Set a trip date, a target grade, or just pick something to work on</a> to get weekly sessions.</p>';
   $('#todaySession').innerHTML=sessionPlanHtml();
   drawWall();
 }
@@ -871,6 +875,7 @@ function drawRatio(){
 // ---------- plan ----------
 $('#pStyle').innerHTML=STYLES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
 function phases(p){
+  if(p.kind==='focus')return[['strength',3],['power',3],['taper',1]];
   if(!p.date||!p.start)return null;const total=Math.ceil((diff(monday(p.start),p.date)+1)/7);if(total<1)return null;
   let taper=total>=8?2:1,spec=Math.max(1,Math.round(total*.2)),pow=Math.round(total*.35),str=total-taper-spec-pow;
   if(total<=3){return[['spec',total-1],['taper',1]].filter(x=>x[1]>0)}
@@ -1079,7 +1084,7 @@ function sessionPlanHtml(){
   const tp=todaysPlanned(),r=readiness(ch),pf=ch.finger>=3,ps=ch.shoulder>=3,lg=logsOn(today());
   if(lg.length)return`<p><b>Logged today:</b> ${esc(lg.map(x=>typeName(x.type)).join(', '))}. It counts toward your load${tp?' and your trip week':''}. Rate how it landed tomorrow.</p>`;
   let key,src;
-  if(tp&&tp.s){key=LIBBY[tp.s.sh];src=S.plan.kind==='grade'?'From your grade plan':'From your trip plan'}
+  if(tp&&tp.s){key=LIBBY[tp.s.sh];src=S.plan.kind==='grade'?'From your grade plan':S.plan.kind==='focus'?'From your plan':'From your trip plan'}
   else if(tp&&!tp.s){key=c.lvl==='go'?'easyrest':'restskin';src='Your plan has a rest day today'}
   else{const fc=focus();key=c.lvl==='light'?'move':r>=70?(lvl()==='b'?'wallstr':'limit'):'move';src='No plan yet, so this fits your check-in'}
   if(c.lvl==='light'&&LIBK[key]&&LIBK[key][2]==='hard')key=LIBK[key][8];
@@ -1094,6 +1099,8 @@ function sessionPlanHtml(){
   return`<p class="note">${esc(src)}</p><h3 style="margin:4px 0 6px">${libLink(L[1])} <span class="note">${L[3]} min</span></h3><p>${esc(L[4])}</p><ul class="drills">${adj.map(a=>`<li><b>${esc(a)}</b></li>`).join('')}</ul>${warmupHtml(ctFor(L[0]),true)}<ol>${L[6].map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p><b>Stop when:</b> ${esc(L[7])}</p>`;
 }
 function focus(){
+  const fp=S.plan&&S.plan.kind==='focus'?(S.plan.focus||[]).filter(k=>k!=='general'):[];
+  if(fp.length)return{picks:fp.slice(0,2),why:'You chose this on the Goal plan. Change it there any time; your weekly sessions follow it.',later:[],none:false,chosen:true};
   const L=lvl(),pr=PRIO[L],e=LIMS.map(l=>({k:l[0],r:S.lims[l[0]]||3})).sort((a,b)=>a.r-b.r||pr.indexOf(a.k)-pr.indexOf(b.k));
   const min=e[0].r,low=e.filter(x=>x.r<3),tied=e.filter(x=>x.r===min);
   let picks,why;
@@ -1120,31 +1127,36 @@ function renderTech(){
 }
 $('#demChips').addEventListener('click',e=>{const b=e.target.closest('button[data-dm]');if(!b)return;dem=b.dataset.dm;renderTech()});
 // retest benchmarks in week 1, then every 5 weeks, and in the last week before the goal
-const retestWeek=(i,total)=>i===0||(i%5===0&&i<total-1)||(i===total-1&&total>3);
-function goalHtml(full){const p=S.plan;if(p.kind!=='grade')return'';
+const retestWeek=(i,total)=>S.plan&&S.plan.kind==='focus'?i===total-2:i===0||(i%5===0&&i<total-1)||(i===total-1&&total>3);
+function goalHtml(full){const p=S.plan;
+  if(p.kind==='focus'){const fs=(p.focus||[]),names=fs.map(k=>(FOC.find(f=>f[0]===k)||[,k])[1].toLowerCase());const fc=focus();
+    return`<p><b>Working on: ${names.length?esc(names.join(' and ')):'nothing picked yet'}</b>. Block ${p.block||1}, ${BLOCK} weeks; a new block starts on its own when this one ends.</p>${full?`<p class="note">How it connects: ${fs.includes('general')&&!fc.chosen?'with "just get better overall", your limiter ratings choose the focus ('+esc(fc.picks.map(k=>nm(k).toLowerCase()).join(' and '))+'). ':'the drills for your choice go into the weekly sessions and show on the Limiters tab. '}Three weeks build strength, three turn it into power, then one lighter week. The ramp rate keeps the build safe, and you retest your benchmarks in week 6.</p>`:''}`}
+  if(p.kind!=='grade')return'';
   const br=bestRecent(30),info=planInfo(),t=p.target,tests=[...S.tests].filter(x=>x.date>=p.start).sort((a,b)=>a.date<b.date?-1:1);
   const prog=br==null?'No sends with a grade logged in the last 30 days yet. Add your hardest send when you log a session.':br>=t?`You sent V${br} in the last 30 days. Goal reached. Set the next one.`:`Hardest send in the last 30 days: V${br}. ${t-br} grade${t-br>1?'s':''} to go.`;
   let tl='';if(tests.length>1){const a=tests[0],b=tests[tests.length-1],pc=x=>x.bw&&x.hang!=null?Math.round((x.bw+x.hang)/x.bw*100):null;const pa=pc(a),pb=pc(b);if(pa!=null&&pb!=null)tl=` Max hang since the plan started: ${pa}% to ${pb}% of body weight.`}
   const fc=focus();
   return`<p><b>Goal: send V${t}</b>${p.date?' by '+esc(fmt(p.date)):''}${p.auto?' (estimated)':''}.</p><p>${esc(prog)}${esc(tl)}</p>${full?`<p class="note">How it connects: the phases build strength, then power, then time on V${t} problems. ${fc.none?'Once you rate your limiters, your focus is':'Your limiter focus ('+esc(fc.picks.map(k=>nm(k).toLowerCase()).join(' and '))+') is'} built into the weekly sessions, the ramp rate keeps the build safe, and benchmark retests show whether the strength is coming. The estimate is a rough guide: about ${stepWeeks(p.now)} weeks per grade at your level, more as grades get harder.</p>`:''}`}
 function renderPlan(){
-  syncPH();const p=S.plan,dl=planDays(p),G=p.kind==='grade';
+  syncPH();const p=S.plan,dl=planDays(p),G=p.kind==='grade',F=p.kind==='focus';
   document.querySelectorAll('#pKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===(p.kind||'trip')));
-  document.querySelectorAll('.gOnly').forEach(e=>e.hidden=!G);
+  document.querySelectorAll('.gOnly').forEach(e=>e.hidden=!G);document.querySelectorAll('.fOnly').forEach(e=>e.hidden=!F);document.querySelectorAll('.notF').forEach(e=>e.hidden=F);
+  $('#pFocus').innerHTML=FOC.map(f=>`<button type="button" data-f="${f[0]}" aria-pressed="${(p.focus||[]).includes(f[0])}">${esc(f[1])}</button>`).join('');
+  $('#pStartL').textContent=F?'First block starts':'Plan starts';$('#pStyleL').textContent=F?'Style you want to climb better':'Style of the goal climbs';
   $('#gNow').innerHTML=GR.map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');$('#gTarget').innerHTML=GR.slice(1).map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');
   if(G){$('#gNow').value=p.now;$('#gTarget').value=p.target;const br=bestRecent(60);$('#gNowHint').textContent=br!=null?`your log says V${br} in the last 60 days`:'from your log once you record sends'}
-  $('#pNameL').textContent=G?'Name your goal':'Trip or goal';$('#pName').placeholder=G?'Send V6':'Spring bouldering trip';
+  $('#pNameL').textContent=G||F?'Name your goal':'Trip or goal';$('#pName').placeholder=G?'Send V6':F?'Stronger fingers':'Spring bouldering trip';
   $('#pDateL').innerHTML=G?'Target date <span class="hint">we estimate one; change it if you like</span>':'Date you want to perform';
-  $('#allWeeksH').textContent=G?'Every week to your goal grade':'Every week to the trip';
-  $('#goalBox').hidden=!G;if(G)$('#goalBox').innerHTML=goalHtml(true);
+  $('#allWeeksH').textContent=G?'Every week to your goal grade':F?'Every week of this block':'Every week to the trip';
+  $('#goalBox').hidden=!(G||F);if(G||F)$('#goalBox').innerHTML=goalHtml(true);
   $('#pName').value=p.name||'';$('#pDate').value=p.date||'';$('#pStart').value=p.start||today();$('#pStyle').value=p.style||'steep';
   $('#pWd').innerHTML=WD.map((d,i)=>`<button type="button" data-wd="${i}" aria-pressed="${dl.includes(i)}">${d}</button>`).join('');
   $('#pBest').innerHTML=dl.map(i=>`<option value="${i}">${WD[i]}</option>`).join('');$('#pBest').value=planBest(p);
   const info=planInfo();
-  if(!info){$('#timeline').innerHTML='<div style="flex:1;background:var(--panel);color:var(--mute)">Pick the date you want to perform and Chalkline lays the phases out backward from it.</div>';$('#tlNote').textContent='';$('#phaseName').textContent='';$('#phaseGoal').textContent='';$('#weekGrid').innerHTML='';$('#allWeeks').innerHTML='';$('#phaseWhy').innerHTML='<p class="note">Start with one question: when do you want to climb your best?</p>';$('#planTitle').textContent=G?'Plan for a target grade':'Plan back from your trip';return}
-  $('#planTitle').textContent=p.name?`Plan for ${p.name}`:'Your plan';
+  if(!info){$('#timeline').innerHTML='<div style="flex:1;background:var(--panel);color:var(--mute)">Pick the date you want to perform and Chalkline lays the phases out backward from it.</div>';$('#tlNote').textContent='';$('#phaseName').textContent='';$('#phaseGoal').textContent='';$('#weekGrid').innerHTML='';$('#allWeeks').innerHTML='';$('#phaseWhy').innerHTML='<p class="note">Start with one question: when do you want to climb your best?</p>';$('#planTitle').textContent=G?'Plan for a target grade':F?'Plan around what you want to work on':'Plan back from your trip';return}
+  $('#planTitle').textContent=F?(p.name||'Your plan'):p.name?`Plan for ${p.name}`:'Your plan';
   const m0=monday(p.start);let acc=0;$('#timeline').innerHTML=info.ph.map(([k,n])=>{const st=addD(m0,acc*7);acc+=n;const now=k===info.cur&&!info.out;return`<div class="${now?'now':''}" style="flex:${n};background:${PH[k].col}"><b>${PH[k].name}</b>${n} wk${n>1?'s':''} · from ${fmtS(st)}${now?'<br>You are here':''}</div>`}).join('');
-  $('#tlNote').textContent=(info.out==='before'?`Plan starts ${fmt(p.start)}.`:info.out==='after'?'This goal date has passed. Set your next one.':`Week ${info.wk} of ${info.total}. ${diff(today(),p.date)} days to go.`)+' Retest your benchmarks in the weeks marked "retest".';
+  $('#tlNote').textContent=(info.out==='before'?`Plan starts ${fmt(p.start)}.`:info.out==='after'?'This goal date has passed. Set your next one.':F?`Block ${p.block||1}, week ${info.wk} of ${info.total}.`:`Week ${info.wk} of ${info.total}. ${diff(today(),p.date)} days to go.`)+' Retest your benchmarks in the weeks marked "retest".';
   const cw=Math.min(Math.max(info.wk,1),info.total)-1,w=weekHtml(cw,false),ph=PH[w.pk];
   $('#phaseName').textContent=`${info.out?'Week '+(cw+1):'This week'}: ${ph.name}, week ${w.wip}${w.step?' (step-down week)':''}`;
   $('#phaseGoal').textContent=ph.goal+(w.step?' Step-down week: same sessions, 30 to 50% less volume, so your body catches up.':'')+(w.dropped.length&&!info.out?` Skipped this week with no optional day to move it to: ${w.dropped.join(', ').toLowerCase()}. Don't cram it in; your next week picks up as planned.`:'');
@@ -1155,18 +1167,23 @@ function renderPlan(){
 }
 const savePlan=(wd,src)=>{const o=S.plan||{},kind=o.kind||'trip',start=$('#pStart').value||today();
   const np={kind,name:$('#pName').value.trim(),date:$('#pDate').value,start,wd,days:wd.length,best:+$('#pBest').value,style:$('#pStyle').value};
+  if(kind==='focus'){np.focus=o.focus||[];np.start0=$('#pStart').value?monday($('#pStart').value):(o.start0||monday(today()));np.start=np.start0;const nm2=(np.focus.filter(k=>k!=='general').map(k=>(FOC.find(f=>f[0]===k)||[,k])[1].toLowerCase()).join(' and '));if(!np.name||np.name===o.autoName){np.name=np.autoName=nm2?'Work on '+nm2:np.focus.includes('general')?'Get better overall':''}else np.autoName=o.autoName}
   if(kind==='grade'){np.now=+$('#gNow').value;np.target=+$('#gTarget').value;if(np.target<=np.now)np.target=Math.min(12,np.now+1);
     np.auto=src==='date'?!np.date:(o.auto!==false||!np.date);
     if(np.auto)np.date=addD(monday(start),gradeWeeks(np.now,np.target)*7-1);
     if(!np.name||np.name===o.autoName){np.name=np.autoName='Send V'+np.target}else np.autoName=o.autoName}
   S.plan=np;persist();renderPlan();renderToday()};
-$('#pKind').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,o=S.plan||{};if((o.kind||'trip')===k)return;undoable(k==='grade'?'Switched to a grade goal':'Switched to a trip goal',()=>{
+$('#pKind').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,o=S.plan||{};if((o.kind||'trip')===k)return;undoable(k==='grade'?'Switched to a grade goal':k==='focus'?'Switched to working on a focus':'Switched to a trip goal',()=>{
   if(k==='grade'){const now=bestRecent(60)??o.now??[2,5,8][LVI[lvl()]];S.plan={...o,kind:'grade',now,target:Math.min(12,now+1),auto:true,name:'',autoName:'',date:''}}
-  else S.plan={...o,kind:'trip',auto:false,name:o.name===o.autoName?'':o.name,date:o.auto?'':o.date};
+  else if(k==='focus'){const fc=focus();S.plan={...o,kind:'focus',focus:o.focus&&o.focus.length?o.focus:(fc.none?['general']:fc.picks.slice(0,2)),name:o.name===o.autoName?'':o.name,autoName:'',auto:false,start0:monday(today()),start:today()};$('#pStart').value=S.plan.start}
+  else S.plan={...o,kind:'trip',auto:false,name:o.name===o.autoName?'':o.name,date:o.auto||o.kind==='focus'?'':o.date};
   $('#pName').value=S.plan.name||'';$('#pDate').value=S.plan.date||'';$('#gNow').value=S.plan.now??'';$('#gTarget').value=S.plan.target??'';
   if(k==='grade'){$('#gNow').innerHTML=GR.map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');$('#gTarget').innerHTML=GR.slice(1).map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');$('#gNow').value=S.plan.now;$('#gTarget').value=S.plan.target;$('#pStart').value=S.plan.start||today()}
   savePlan(planDays(S.plan))})});
 $('#pWd').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;let wd=planDays(S.plan);const d=+b.dataset.wd;wd=wd.includes(d)?wd.filter(x=>x!==d):[...wd,d];if(!wd.length){toast('Keep at least one climbing day');return}savePlan(wd.sort((a,b)=>a-b))});
+$('#pFocus').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;const k=b.dataset.f;let f=[...(S.plan.focus||[])];
+  if(f.includes(k))f=f.filter(x=>x!==k);else{if(k==='general')f=['general'];else{f=f.filter(x=>x!=='general');f.push(k);if(f.length>2)f.shift()}}
+  if(!f.length)f=['general'];S.plan.focus=f;savePlan(planDays(S.plan));renderLims()});
 $('#planForm').addEventListener('change',e=>savePlan(planDays(S.plan),e.target.id==='pDate'?'date':''));
 $('#planForm').addEventListener('submit',e=>e.preventDefault());
 $('#lowEnergy').addEventListener('click',()=>{lowE=!lowE;renderPlan()});
@@ -1220,7 +1237,7 @@ const stem=w=>{w=SYN[w]||w;if(w.length>4)w=w.replace(/(ing|ed|es|s)$/,'');return
 const toks=t=>String(t).toLowerCase().replace(/[^a-z0-9×\s]/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w)).map(stem);
 const KB=[];
 const kb=(title,keys,ans,link)=>KB.push({title,keys:toks(title+' '+keys),ans,link});
-kb('Ramp rate','ramp acwr acute chronic load ratio number zone spike range easing 0.8 1.3 1.5 sweet spot injury risk gains best','Ramp rate compares your load in the last 7 days with your usual week (the 28-day total divided by 4). 0.8 to 1.3 is the sweet spot, where gains are at their best. The higher it climbs above that, the more injury-prone you are: 1.3 to 1.5 is ramping fast, and above 1.5 is a spike where gains stop being positive because you can\'t recover. Below 0.8 is easing off. The ranges come from team-sport research and haven\'t been tested in climbing. Your body outranks the number: pain, a poor check-in or a run of drained sessions always means back off.','load');
+kb('Ramp rate','ramp acwr acute chronic load ratio number zone spike range easing 0.8 1.3 1.5 sweet spot injury risk gains best','Ramp rate compares your load in the last 7 days with your usual week (the 28-day total divided by 4). 0.8 to 1.3 is the sweet spot, where gains are at their best. The higher it climbs above that, the more injury-prone you are: 1.3 to 1.5 is ramping fast, and above 1.5 is a spike where gains stop being positive because you can\'t recover. Below 0.8 is easing off. Your body outranks the number: pain, a poor check-in or a run of drained sessions always means back off.','load');
 kb('Session load','load minutes effort calculate score','Load = session minutes × session effort (0 to 10). A 90-minute session at effort 6 is a load of 540. Ramp rate is built from these numbers.','log');
 kb('Session minutes','minutes count time wall break rest','Count from your first warm-up climb to your last climb, including the rest between attempts. Leave out breaks over about 10 minutes and the cool-down. A 2-hour visit with a 20-minute snack break is about 100 minutes.','log');
 kb('Session effort','effort rpe rate hard scale','How hard the whole session felt, rated about 30 minutes after, not your hardest move. 1 to 2 very easy, 3 to 4 easy mileage, 5 to 6 moderate, 7 to 8 hard, 9 very hard, 10 the hardest session you can do.','log');
@@ -1229,6 +1246,7 @@ kb('Daily check-in','check readiness sleep energy muscles motivation call today'
 kb('Go home when drained','drained go home empty wrecked','If energy is Empty, muscles are Wrecked, or readiness is very low, the call is to go home: eat, sleep, stretch gently, and check in tomorrow. If you climb anyway, log it; it still counts toward your load and your trip week.','today');
 kb('Pain','pain finger shoulder elbow injury hurt sharp swelling','Pain 5 or more out of 10 means rest that area. 3 or 4 means train around it: big holds and open hand only, no small edges or hangboard. Sharp pain, swelling, a pop, or pain lasting more than a few days needs a clinician. Chalkline is not medical advice.','today');
 kb('Session outcomes','outcome sharper steady flat drained hurt rate last session','Rate each session the next day: Sharper (came back better), Steady, Flat (trained tired), Drained (dug a recovery hole), Hurt. Two or more Flat or worse in a row turns today\'s call to go lighter.','today');
+kb('Work on something','focus no trip no goal no grade plan work on improve fingers power endurance technique general choose pick what to train','No trip or grade in mind? On Goal plan, choose "Something to work on" and pick one or two things, like finger strength or footwork, or "Just get better overall". Chalkline runs repeating 7-week blocks: 3 weeks of strength, 3 of power, then a lighter week. Your choice drives the drills in your weekly sessions and the Limiters tab, and you retest your benchmarks in week 6.','plan');
 kb('Target grade plan','grade goal target send v5 v6 v7 next level improve plan reach climb harder','On Goal plan, choose "A target grade", pick the hardest grade you climb now and the grade you want to send. Chalkline estimates how many weeks it takes (a rough guide, slower at higher grades) or uses your own date, then builds the same phases as a trip: strength, power, projecting the goal grade, and a send window. Your limiter focus goes into the weekly sessions, the ramp rate keeps the build safe, retest weeks are marked, and Today shows your hardest recent send against the goal.','plan');
 kb('Trip plan','plan trip date phase week calendar build','Pick the date you want to perform, the days you climb and your best day. Chalkline counts back from the trip: build strength, power and linking, match the goal, then taper. Each week is laid out Monday to Sunday, with the main session on your best day.','plan');
 kb('Phases','phase strength power match goal taper perform','Build strength (low volume, max effort), Power and linking (turn strength into movement), Match the goal (train on terrain like your trip), Taper and perform (fewer sessions, arrive fresh).','plan');
@@ -1284,7 +1302,7 @@ function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'today';
   if(v==='today')drawWall();if(v==='load')drawRatio();if(v==='ask')askOpen()}
 window.addEventListener('hashchange',route);
 
-function renderAll(){renderToday();renderLog();renderLoad();renderPlan();renderLims();renderTech();renderWarm();renderLib();renderData();route()}
+function renderAll(){syncPH();renderToday();renderLog();renderLoad();renderPlan();renderLims();renderTech();renderWarm();renderLib();renderData();route()}
 const roW=new ResizeObserver(()=>drawWall());roW.observe($('#wallFig'));
 const roR=new ResizeObserver(()=>drawRatio());roR.observe($('#ratioSvg'));
 
