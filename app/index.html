@@ -261,6 +261,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <h2 id="loadTitle">Ramp rate</h2>
     <p id="loadSub" style="max-width:70ch"></p>
     <div class="rule"><b>Your body outranks the number.</b> Pain, a poor check-in, or a run of sessions that left you drained will always turn today's call to back off, even when the ramp rate looks fine.</div>
+    <details class="card" style="margin-top:12px;max-width:820px"><summary><b>Why aim for 0.8 to 1.3?</b></summary>
+      <p>Getting stronger needs a bit more training than your body is used to, but not too much more. Between <b>0.8 and 1.3</b> you are adding enough to improve while your body keeps up with recovery. That's the sweet spot, where gains are at their best.</p>
+      <p>The higher the ramp rate climbs above 1.3, the more injury-prone you become, and the extra training stops helping, because you can't recover from it. Above <b>1.5</b> is a spike, where injuries tend to cluster. Below <b>0.8</b> is fine for a rest week, but if it lasts you stop improving.</p>
+      <p class="note">These ranges come from team-sport research. They haven't been tested in climbing, so treat the ramp rate as a warning light, not a prediction.</p>
+    </details>
     <div class="kpis" id="loadKpis"></div>
     <details class="card" id="baseBox" style="margin-bottom:12px"><summary>Get your ramp rate now: enter your usual week before you started logging</summary>
       <p class="note">Chalkline fills the days before your first log with this estimate, so the ratio shows from your first session. Your real logs replace it day by day, and after 28 days it's gone. Be honest: overestimating hides a real spike.</p>
@@ -419,14 +424,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <h3 style="margin-top:20px">Ramp rate</h3>
     <p>Every session gets a load: minutes on the wall × how hard it felt (0 to 10). Your ramp rate compares the last 7 days with your usual week.</p>
     <p><b>Ramp rate = load in the last 7 days ÷ your average weekly load over the last 4 weeks</b> (the 28-day total divided by 4; while you have 21 to 27 days of history it uses the 21-day total divided by 3). The baseline is a weekly average, never a daily one, so a steady week reads about 1.0.</p>
+    <p><b>The higher the ramp rate, the more injury-prone you are.</b> Above 1.3 the extra training brings little gain and more risk, and above 1.5 gains stop being positive because your body can't recover from the jump. Gains are at their best in the 0.8 to 1.3 range, where you train a little more than you're used to and recover from it. Worked example: three 90-minute sessions at effort 6 every week is 1,620 load a week, so the ramp rate reads 1.00. Add a fourth session one week and that week is 2,160 against a usual week of 1,755, a ramp rate of 1.23, still in range.</p>
     <div class="scroll"><table><thead><tr><th>Ramp rate</th><th>Zone</th><th>What it means</th></tr></thead><tbody>
-      <tr><td>Below 0.8</td><td>Easing off</td><td>Less than your usual week. Fine for a rest week; if it lasts, you start losing fitness.</td></tr>
-      <tr><td>0.8 to 1.3</td><td>In range</td><td>Building at a pace your body is used to.</td></tr>
-      <tr><td>1.3 to 1.5</td><td>Ramping fast</td><td>Watch your check-ins and any finger or shoulder pain.</td></tr>
-      <tr><td>Above 1.5</td><td>Spike</td><td>A big jump. Cut volume and intensity 30 to 50% for a few days, then build back by no more than 10 to 15% a week.</td></tr>
+      <tr><td>Below 0.8</td><td>Easing off</td><td>Less than your usual week. Good for a rest week, but if it lasts you stop improving and slowly lose fitness.</td></tr>
+      <tr><td>0.8 to 1.3</td><td>In range (sweet spot)</td><td>Enough new training to keep improving, at a pace your body can recover from. Gains are at their best here.</td></tr>
+      <tr><td>1.3 to 1.5</td><td>Ramping fast</td><td>Injury risk is rising and the extra work adds little. Watch your check-ins and any finger or shoulder pain.</td></tr>
+      <tr><td>Above 1.5</td><td>Spike</td><td>Most injury-prone, and gains stop being positive because you can't recover from the jump. Cut volume and intensity 30 to 50% for a few days, then build back by no more than 10 to 15% a week.</td></tr>
     </tbody></table></div>
     <h3 style="margin-top:20px">What this number can and can't tell you</h3>
-    <p>It tells you how fast your training is changing. It can't predict injury: research on this ratio is contested and it has never been tested in climbing. It also doesn't see tendon stress directly, which is why finger-heavy sessions are tracked on their own. Chalkline waits for three weeks of logging before showing it, because before then the number swings wildly. To see it sooner, enter your usual week from before you started logging, or log your past sessions with their real dates.</p>
+    <p>It tells you how fast your training is changing. It can't predict an injury for you: the link between this ratio and injuries comes from team-sport research, the research is contested, and it has never been tested in climbing. It also doesn't see tendon stress directly, which is why finger-heavy sessions are tracked on their own. Chalkline waits for three weeks of logging before showing it, because before then the number swings wildly. To see it sooner, enter your usual week from before you started logging, or log your past sessions with their real dates.</p>
     <p><b>Your body outranks the number.</b> Pain, a poor check-in, or a run of sessions that left you drained will always turn today's call to back off, even when the ramp rate looks fine.</p>
     <h3 style="margin-top:20px">Session outcomes</h3>
     <p>The real test of a session is how the next one feels. Rate each session the following day: <b>Sharper</b> (you came back better), <b>Steady</b> (no change), <b>Flat</b> (trained tired, small cost), <b>Drained</b> (dug a recovery hole), <b>Hurt</b> (pain or injury). Stack Sharper and Steady sessions; two or more Flat or worse in a row means back off.</p>
@@ -690,10 +696,10 @@ function ratioAt(day){
 }
 function zone(r){
   if(r==null)return['—','var(--low)','No baseline'];
-  if(r<.8)return['Easing off','var(--low)','Less than your usual week. Fine for a rest week; if it lasts you start losing fitness.'];
-  if(r<=1.3)return['In range','var(--ok)','Building at a pace your body is used to.'];
-  if(r<=1.5)return['Ramping fast','var(--warn)','Watch your check-ins and any finger or shoulder pain.'];
-  return['Spike','var(--acc)','A big jump on your usual week. Step down 30 to 50% for a few days, then build back by no more than 10 to 15% a week.'];
+  if(r<.8)return['Easing off','var(--low)','Less than your usual week. Good for a rest week, but if it lasts you stop gaining and slowly lose fitness.'];
+  if(r<=1.3)return['In range','var(--ok)','The sweet spot: enough new training to keep getting stronger, at a pace your body can absorb. This is where gains are at their best.'];
+  if(r<=1.5)return['Ramping fast','var(--warn)','Above the sweet spot. Injury risk is rising and the extra work adds little; watch your check-ins and any finger or shoulder pain.'];
+  return['Spike','var(--acc)','A big jump on your usual week. This is where injuries cluster and the extra training stops paying off, because your body can\'t recover from it. Step down 30 to 50% for a few days, then build back by no more than 10 to 15% a week.'];
 }
 const sorted=()=>[...S.sessions].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
 const readiness=c=>c?Math.round(((c.sleep+c.energy+c.fresh+c.motivation)-4)/16*100):null;
@@ -1185,7 +1191,7 @@ const stem=w=>{w=SYN[w]||w;if(w.length>4)w=w.replace(/(ing|ed|es|s)$/,'');return
 const toks=t=>String(t).toLowerCase().replace(/[^a-z0-9×\s]/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w)).map(stem);
 const KB=[];
 const kb=(title,keys,ans,link)=>KB.push({title,keys:toks(title+' '+keys),ans,link});
-kb('Ramp rate','ramp acwr acute chronic load ratio number zone spike range easing 0.8 1.3 1.5','Ramp rate compares your load in the last 7 days with your usual week (the 28-day total divided by 4). 0.8 to 1.3 is in range, 1.3 to 1.5 is ramping fast, above 1.5 is a spike, below 0.8 is easing off. It shows how fast training is changing; it can\'t predict injury. Your body outranks the number: pain, a poor check-in or a run of drained sessions always means back off.','load');
+kb('Ramp rate','ramp acwr acute chronic load ratio number zone spike range easing 0.8 1.3 1.5 sweet spot injury risk gains best','Ramp rate compares your load in the last 7 days with your usual week (the 28-day total divided by 4). 0.8 to 1.3 is the sweet spot, where gains are at their best. The higher it climbs above that, the more injury-prone you are: 1.3 to 1.5 is ramping fast, and above 1.5 is a spike where gains stop being positive because you can\'t recover. Below 0.8 is easing off. The ranges come from team-sport research and haven\'t been tested in climbing. Your body outranks the number: pain, a poor check-in or a run of drained sessions always means back off.','load');
 kb('Session load','load minutes effort calculate score','Load = session minutes × session effort (0 to 10). A 90-minute session at effort 6 is a load of 540. Ramp rate is built from these numbers.','log');
 kb('Session minutes','minutes count time wall break rest','Count from your first warm-up climb to your last climb, including the rest between attempts. Leave out breaks over about 10 minutes and the cool-down. A 2-hour visit with a 20-minute snack break is about 100 minutes.','log');
 kb('Session effort','effort rpe rate hard scale','How hard the whole session felt, rated about 30 minutes after, not your hardest move. 1 to 2 very easy, 3 to 4 easy mileage, 5 to 6 moderate, 7 to 8 hard, 9 very hard, 10 the hardest session you can do.','log');
