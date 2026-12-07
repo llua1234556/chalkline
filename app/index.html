@@ -149,6 +149,8 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
+.undo{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;font-weight:600;box-shadow:0 6px 20px #0005;max-width:calc(100vw - 32px)}
+.undo[hidden]{display:none}.undo .btn{background:var(--ply);color:#2a2418}
 
 .askp{border:1px solid var(--line);border-radius:16px;background:var(--bg);display:flex;flex-direction:column;height:min(620px,calc(100svh - 260px));min-height:360px;margin-top:12px}
 .askh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}.askh .btn{margin-left:auto}
@@ -434,7 +436,6 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <p id="dataWhere"></p>
     <div class="actions"><button class="btn ghost" type="button" id="dlData">Download backup</button><label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Restore from file<input type="file" id="fileIn" accept="application/json,.json" hidden></label><button class="btn ghost" type="button" id="copyData">Copy my data</button><button class="btn ghost" type="button" id="loadSample">View sample data</button><button class="btn ghost" type="button" id="wipeData">Delete everything</button></div>
     <details><summary>Import data</summary><textarea id="importBox" placeholder="Paste data copied from Chalkline"></textarea><div class="actions"><button class="btn" type="button" id="importBtn">Import</button><span class="note" id="importMsg"></span></div></details>
-    <div id="wipeConfirm" class="warnbox" hidden>Delete every session, check-in, plan and test? <div class="actions"><button class="btn" type="button" id="wipeYes">Yes, delete</button><button class="btn ghost" type="button" id="wipeNo">Keep</button></div></div>
   </div></div>
 </section>
 
@@ -474,6 +475,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="acts"><button type="button" class="btn small ghost" id="acctClose">Close</button></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
+<div class="undo" id="undoBar" role="status" hidden><span id="undoMsg"></span><button type="button" class="btn small" id="undoBtn">Undo</button></div>
+<dialog class="acct" id="confirmDlg" aria-labelledby="confirmTitle"><h2 id="confirmTitle"></h2><p id="confirmText" class="hint"></p><div class="acts"><button type="button" class="btn" id="confirmYes"></button><button type="button" class="btn ghost" id="confirmNo">Cancel</button></div></dialog>
 
 <script>
 {
@@ -491,6 +494,13 @@ const fmtS=s=>pd(s).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 const uid=()=>Math.random().toString(36).slice(2,10);
 const toastEl=$('#toast');let tt;
 const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2000)};
+// Undo: snapshot the log before a change, offer Undo for 10 seconds.
+let undoSnap=null,undoT;
+function undoable(msg,fn){undoSnap={s:JSON.stringify(S),demo};fn();toastEl.classList.remove('on');$('#undoMsg').textContent=msg;$('#undoBar').hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{$('#undoBar').hidden=true;undoSnap=null},10000)}
+$('#undoBtn').addEventListener('click',()=>{if(!undoSnap)return;if(undoSnap.demo===demo){S=JSON.parse(undoSnap.s);persist();resetLog();renderAll();toast('Undone')}undoSnap=null;$('#undoBar').hidden=true});
+// Confirm: an in-app dialog for big changes.
+function confirmIt(title,text,yes,fn){$('#confirmTitle').textContent=title;$('#confirmText').textContent=text;$('#confirmYes').textContent=yes;$('#confirmYes').onclick=()=>{$('#confirmDlg').close();fn()};$('#confirmDlg').showModal()}
+$('#confirmNo').addEventListener('click',()=>$('#confirmDlg').close());
 
 // ---------- vocab (original names) ----------
 const TYPES=[['limit','Limit bouldering'],['board','Board session'],['volume','Volume / mileage'],['power','Power or linkups'],['pe','Power endurance circuits'],['hang','Hangboard or lifts'],['technique','Technique drills'],['strength','Gym strength / antagonists'],['outdoor','Outdoor day'],['easy','Easy / recovery climb']];
@@ -760,7 +770,7 @@ $('#logCancel').addEventListener('click',resetLog);
 $('#logForm').addEventListener('submit',e=>{e.preventDefault();
   const x={id:editId||uid(),date:$('#lDate').value||today(),type:$('#lType').value,min:Math.max(1,+$('#lMin').value||0),rpe:Math.max(0,Math.min(10,+$('#lRpe').value||0)),finger:[...$('#lFinger').querySelectorAll('button[aria-pressed=true]')].map(b=>b.dataset.f),top:$('#lTop').value.trim(),sends:$('#lSends').value===''?null:+$('#lSends').value,goal:$('#lGoal').value.trim(),stop:$('#lStop').value,notes:$('#lNotes').value.trim(),outcome:null};
   const old=S.sessions.find(s=>s.id===editId);if(old)x.outcome=old.outcome;
-  S.sessions=S.sessions.filter(s=>s.id!==x.id);S.sessions.push(x);persist();toast(editId?'Session updated':'Session saved');resetLog();renderAll()});
+  const wasEdit=!!editId,save=()=>{S.sessions=S.sessions.filter(s=>s.id!==x.id);S.sessions.push(x);persist();resetLog();renderAll()};if(wasEdit)undoable('Session updated',save);else{save();toast('Session saved')}});
 function renderLog(){
   const list=sorted().slice(0,40);$('#sessEmpty').hidden=list.length>0;
   $('#sessList').innerHTML=list.map(x=>{const tl=TYPES.find(t=>t[0]===x.type),o=x.outcome&&OUTM[x.outcome],st=STOPS.find(t=>t[0]===x.stop);
@@ -769,7 +779,7 @@ function renderLog(){
 $('#sessList').addEventListener('click',e=>{const ed=e.target.closest('[data-e]'),de=e.target.closest('[data-d]');
   if(ed){const x=S.sessions.find(s=>s.id===ed.dataset.e);if(!x)return;editId=x.id;$('#lDate').value=x.date;$('#lType').value=x.type;$('#lMin').value=x.min;$('#lRpe').value=x.rpe;$('#lTop').value=x.top||'';$('#lSends').value=x.sends??'';$('#lGoal').value=x.goal||'';$('#lStop').value=x.stop||'plan';$('#lNotes').value=x.notes||'';
     $('#lFinger').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(x.finger||[]).includes(b.dataset.f)));$('#logTitle').textContent='Edit session';$('#logSubmit').textContent='Update session';$('#logCancel').hidden=false;upLoad();$('#logForm').scrollIntoView({behavior:'smooth'})}
-  if(de){S.sessions=S.sessions.filter(s=>s.id!==de.dataset.d);persist();renderAll();toast('Session deleted')}});
+  if(de){undoable('Session deleted',()=>{S.sessions=S.sessions.filter(s=>s.id!==de.dataset.d);persist();renderAll()})}});
 
 // ---------- render: load ----------
 function renderLoad(){
@@ -1094,12 +1104,12 @@ const savePlan=(wd,src)=>{const o=S.plan||{},kind=o.kind||'trip',start=$('#pStar
     if(np.auto)np.date=addD(monday(start),gradeWeeks(np.now,np.target)*7-1);
     if(!np.name||np.name===o.autoName){np.name=np.autoName='Send V'+np.target}else np.autoName=o.autoName}
   S.plan=np;persist();renderPlan();renderToday()};
-$('#pKind').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,o=S.plan||{};if((o.kind||'trip')===k)return;
+$('#pKind').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,o=S.plan||{};if((o.kind||'trip')===k)return;undoable(k==='grade'?'Switched to a grade goal':'Switched to a trip goal',()=>{
   if(k==='grade'){const now=bestRecent(60)??o.now??[2,5,8][LVI[lvl()]];S.plan={...o,kind:'grade',now,target:Math.min(12,now+1),auto:true,name:'',autoName:'',date:''}}
   else S.plan={...o,kind:'trip',auto:false,name:o.name===o.autoName?'':o.name,date:o.auto?'':o.date};
   $('#pName').value=S.plan.name||'';$('#pDate').value=S.plan.date||'';$('#gNow').value=S.plan.now??'';$('#gTarget').value=S.plan.target??'';
   if(k==='grade'){$('#gNow').innerHTML=GR.map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');$('#gTarget').innerHTML=GR.slice(1).map(g=>`<option value="${gnum(g)}">${g}</option>`).join('');$('#gNow').value=S.plan.now;$('#gTarget').value=S.plan.target;$('#pStart').value=S.plan.start||today()}
-  savePlan(planDays(S.plan))});
+  savePlan(planDays(S.plan))})});
 $('#pWd').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;let wd=planDays(S.plan);const d=+b.dataset.wd;wd=wd.includes(d)?wd.filter(x=>x!==d):[...wd,d];if(!wd.length){toast('Keep at least one climbing day');return}savePlan(wd.sort((a,b)=>a-b))});
 $('#planForm').addEventListener('change',e=>savePlan(planDays(S.plan),e.target.id==='pDate'?'date':''));
 $('#planForm').addEventListener('submit',e=>e.preventDefault());
@@ -1129,7 +1139,7 @@ $('#testForm').addEventListener('submit',e=>{e.preventDefault();
   if(hang!=null&&bw==null){toast('Add your body weight too, so the hang can be compared over time');return}
   S.tests.push({id:uid(),date:$('#tDate').value||today(),bw:bw==null?null:Math.round(toKg(bw)*10)/10,hang:hang==null?null:Math.round(toKg(hang)*10)/10,pull,rep});
   ['#tBw','#tHang','#tPull','#tRep'].forEach(i=>$(i).value='');persist();renderLims();toast('Test saved')});
-$('#testRows').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tests=S.tests.filter(x=>x.id!==b.dataset.t);persist();renderLims()});
+$('#testRows').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;undoable('Test deleted',()=>{S.tests=S.tests.filter(x=>x.id!==b.dataset.t);persist();renderLims()})});
 
 // ---------- data tools ----------
 function enterDemo(){if(demo)return;real=S;S=sample();demo=true;resetLog();renderAll()}
@@ -1139,12 +1149,11 @@ $('#clearSample').addEventListener('click',()=>{exitDemo();toast('Your log')});
 $('#demoBtn').addEventListener('click',()=>{demo?exitDemo():enterDemo();window.scrollTo(0,0)});
 $('#loadSample').addEventListener('click',()=>{enterDemo();window.scrollTo(0,0);toast('Viewing sample data')});
 $('#copyData').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Copied')}catch(e){$('#importBox').value=JSON.stringify(S);$('#importBox').closest('details').open=true;toast('Select and copy the text below')}});
-$('#importBtn').addEventListener('click',()=>{try{const d=JSON.parse($('#importBox').value);if(!d||!Array.isArray(d.sessions))throw 0;S=Object.assign(blank(),d);persist();renderAll();$('#importMsg').textContent='Imported.'}catch(e){$('#importMsg').textContent='That doesn\'t look like Chalkline data.'}});
+$('#importBtn').addEventListener('click',()=>{try{const d=JSON.parse($('#importBox').value);if(!d||!Array.isArray(d.sessions))throw 0;confirmIt('Replace your log?','Importing replaces your current log with the pasted data. You\'ll have 10 seconds to undo.','Replace my log',()=>undoable('Data imported',()=>{S=Object.assign(blank(),d);persist();resetLog();renderAll();$('#importMsg').textContent='Imported.'}))}catch(e){$('#importMsg').textContent='That doesn\'t look like Chalkline data.'}});
 $('#dlData').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='chalkline-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
-$('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.sessions))throw 0;S=Object.assign(blank(),d);persist();renderAll();toast('Backup restored')}catch(err){toast('That file is not a Chalkline backup')}e.target.value=''});
-$('#wipeData').addEventListener('click',()=>{$('#wipeConfirm').hidden=false});
-$('#wipeNo').addEventListener('click',()=>{$('#wipeConfirm').hidden=true});
-$('#wipeYes').addEventListener('click',()=>{S=blank();persist();$('#wipeConfirm').hidden=true;resetLog();renderAll();toast('Everything deleted')});
+$('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.sessions))throw 0;confirmIt('Restore this backup?','Restoring replaces your current log with the backup file. You\'ll have 10 seconds to undo.','Restore backup',()=>undoable('Backup restored',()=>{S=Object.assign(blank(),d);persist();resetLog();renderAll()}))}catch(err){toast('That file is not a Chalkline backup')}e.target.value=''});
+$('#wipeData').addEventListener('click',()=>{if(demo){toast('Go back to your own log first');return}const n=S.sessions.length,c=S.checks.length;
+  confirmIt('Delete everything?',`This removes ${n} session${n===1?'':'s'}, ${c} check-in${c===1?'':'s'}, your plan, limiter ratings and tests${mode==='db'?' from every device you use':''}. You'll have 10 seconds to undo. Download a backup first if you might want it later.`,'Yes, delete everything',()=>undoable('Everything deleted',()=>{S=blank();persist();resetLog();renderAll()}))});
 
 // ---------- Ask Chalkline: built-in help assistant ----------
 // Set AI_ENDPOINT to a server URL (for example a Cloudflare Worker that calls Claude) to switch to real AI answers.
@@ -1182,6 +1191,7 @@ kb('Finger-heavy sessions','finger tag edges crimp tendon','Tag small edges, clo
 kb('Your data','data save privacy backup device restore','Without an account, your log stays on this device only. Use Download backup on How it works to keep a copy, and Restore from file to load it. Sign in to sync it instead.','about');
 kb('Accounts and sync','account sign in login sign up create sync phone laptop iphone mac windows devices cross platform password google','Tap "Sign in" at the top to create a free account with email or Google. Your log, check-ins and trip plan then sync to every device you sign in on. Anything you logged before signing in is added to your account. Signing out keeps a copy on that device. Forgot your password? Use "Forgot password?" in the sign-in window.','about');
 kb('Install','install app iphone mac windows home screen','iPhone: Safari, Share, Add to Home Screen. Mac: Safari File, Add to Dock, or Chrome\'s install icon. Windows: Edge or Chrome, install icon in the address bar.','about');
+kb('Undo and delete','undo delete deleted mistake restore back confirm remove wipe','Deleting a session or test, editing a session, or switching your goal type shows an Undo button at the bottom for 10 seconds. Bigger changes, like deleting everything, importing or restoring a backup, ask you to confirm first and can still be undone for 10 seconds.','about');
 kb('Sample data','sample clear start fresh demo example view','Tap "View sample data" at the top of any screen to see five weeks of made-up sessions and how every screen works. Nothing you change there is saved, and your own log is untouched. Tap "Back to my log" to return.','today');
 LIB.forEach(l=>kb(l[1],l[0]+' '+l[4]+' session',`${l[1]} (${l[3]} min): ${l[4]} Why: ${l[5]} How: ${l[6].join(' ')} Stop when: ${l[7]}`,'sessions'));
 TECH.forEach(t=>kb(t[0],t[2].join(' ')+' technique',`${t[0]}: ${t[3]}`,'technique'));
